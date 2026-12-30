@@ -1,0 +1,39 @@
+# =============================================================================
+# Discofox Analytics – ÖFFENTLICHES Repository (github.com/MarcoKuehne/discofox-analytics)
+# Positivliste: alles ist ausgeschlossen, nur ausdrücklich Freigegebenes kommt ins Repo.
+# Rohdaten, PDFs, Ranglisten, Reglements, volle Datenbank, Prüf-/Kuratierlisten, Scraper,
+# Build-Skripte, Steckbriefe, Archiv und Projekt-Doku bleiben NUR lokal.
+# =============================================================================
+
+# 1. alles ausschließen
+/*
+
+# 2. Repository-Dateien
+!/.gitignore
+!/.gitattributes
+!/.github/
+!/README.md
+
+# 3. App-Code
+!/03_app/
+
+# 4. nur das Website-Exportskript
+!/04_skripte/
+/04_skripte/*
+!/04_skripte/50_shinylive_export.R
+
+# 5. nur die öffentliche Datenbank (erzeugt von 50_shinylive_export.R)
+!/web/
+/web/*
+!/web/discofox_db.rds
+
+# 6. innerhalb freigegebener Ordner nie
+zugang.json
+.Rproj.user/
+.Rhistory
+.RData
+*.zip
+~$*
+.DS_Store
+Thumbs.db
+desktop.ini

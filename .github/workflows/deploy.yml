@@ -1,0 +1,50 @@
+# Baut die Shinylive-Website bei jedem Push auf main und veröffentlicht sie auf GitHub Pages.
+# Voraussetzung: Repository → Settings → Pages → Source: "GitHub Actions"
+name: Website bauen und veröffentlichen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:        # manuell startbar (Reiter "Actions" → "Run workflow")
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: R-Pakete installieren
+        run: |
+          install.packages(c("shinylive", "httpuv", "shiny", "bslib", "dplyr", "tidyr",
+                             "plotly", "DT", "jsonlite", "tibble"))
+        shell: Rscript {0}
+
+      - name: Shinylive-Export
+        run: Rscript 04_skripte/50_shinylive_export.R
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

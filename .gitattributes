@@ -1,0 +1,5 @@
+# Zeilenenden einheitlich halten (Windows/Linux)
+* text=auto
+*.rds binary
+*.png binary
+*.geojson text
