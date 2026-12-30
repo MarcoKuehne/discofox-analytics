@@ -63,7 +63,7 @@ mod_history_ui <- function(id) {
           note("Gezählt werden Paarstarts bei TAF-Turnieren. Kombinierte Turniere (z. B. DC + Ostdeutsche) zählen für beide Linien. ",
                "2020/21: Corona. Vor 2008 aus Archiven (alte TAF-Datenbank, discofox.de, discofox-turnierinfo.de); 2005–2007 lückenhaft. ",
                "Fehlende Punkte 2008–2019 = Turnier liefert bei der TAF-Datenbank einen Serverfehler (siehe Methodik → Abdeckung).")),
-        bslib::card(full_screen = TRUE, bslib::card_header("Teilnehmer je Turnier und Jahr"), plotly::plotlyOutput(ns("tf_plot"), height = "420px")),
+        bslib::card(full_screen = TRUE, bslib::card_header("Teilnehmer je Turnier und Jahr"), plotlyOutput(ns("tf_plot"), height = "420px")),
         bslib::card(bslib::card_header("Werte"), DT::DTOutput(ns("tf_table"))))),
     bslib::nav_panel("Ressortleiter Discofox",
       note("Ressortleiter laut TAF-Chronik. Darunter ihre eigene Turnierlaufbahn, soweit in der Datenbank (ab 2000)."),
@@ -71,8 +71,8 @@ mod_history_ui <- function(id) {
     bslib::nav_panel("Klassen & Altersgruppen im Wandel",
       note("Live aus den Ergebnislisten: Welche Bezeichnungen tauchen in welchen Jahren auf? So wird sichtbar, wann Klassen- und Altersgruppensysteme wechselten."),
       bslib::layout_columns(col_widths = c(6, 6),
-        bslib::card(bslib::card_header("Startklassen (Originalbezeichnung)"), plotly::plotlyOutput(ns("class_plot"), height = "640px")),
-        bslib::card(bslib::card_header("Altersgruppen (Originalbezeichnung)"), plotly::plotlyOutput(ns("age_plot"), height = "640px")))),
+        bslib::card(bslib::card_header("Startklassen (Originalbezeichnung)"), plotlyOutput(ns("class_plot"), height = "640px")),
+        bslib::card(bslib::card_header("Altersgruppen (Originalbezeichnung)"), plotlyOutput(ns("age_plot"), height = "640px")))),
     bslib::nav_panel("Wettbewerbsebenen",
       note("Jeder Start ist einer Wettbewerbsebene zugeordnet. Sie steuert, was in Elo, Hall of Fame und Karten zählt."),
       DT::DTOutput(ns("levels")),
@@ -102,20 +102,23 @@ mod_history_server <- function(id, db) {
       if (input$tf_level == "perf") x <- x |> dplyr::filter(level == "Leistungsklasse")
       if (input$tf_level == "S") x <- x |> dplyr::filter(perf_class %in% "S")
       main <- x |> dplyr::filter(event_code %in% c("DM", "DC", "GM")) |> dplyr::mutate(typ = event_code)
-      reg <- x |> dplyr::filter(!is.na(title_regions)) |>
-        tidyr::separate_rows(title_regions, sep = "\\|") |> dplyr::mutate(typ = title_regions)
+      reg <- x |> dplyr::filter(!is.na(title_regions))
+      sp <- strsplit(reg$title_regions, "|", fixed = TRUE)
+      reg <- reg[rep(seq_len(nrow(reg)), lengths(sp)), ]
+      reg$title_regions <- trimws(unlist(sp))
+      reg <- dplyr::mutate(reg, typ = title_regions)
       dplyr::bind_rows(main, reg) |> dplyr::filter(typ %in% input$tf_types) |>
         dplyr::group_by(year, typ) |>
         dplyr::summarise(value = if (input$tf_metric == "pairs") dplyr::n_distinct(pair_id) else dplyr::n(),
                          turnier = paste(unique(event_title), collapse = " | "), .groups = "drop")
     })
-    output$tf_plot <- plotly::renderPlotly({
+    output$tf_plot <- renderPlotly({
       d <- tf_data(); shiny::validate(shiny::need(nrow(d) > 0, "Keine Daten für diese Auswahl."))
       yrs <- seq(min(d$year), max(d$year))
-      p <- plotly::plot_ly()
+      p <- plot_ly()
       for (t in intersect(names(TF_COL), unique(d$typ))) {
-        dt <- d |> dplyr::filter(typ == t) |> tidyr::complete(year = yrs) |> dplyr::arrange(year)   # Lücken als Unterbrechung
-        p <- p |> plotly::add_trace(data = dt, x = ~year, y = ~value, type = "scatter", mode = "lines+markers", name = TF_LAB[[t]],
+        dt <- d |> dplyr::filter(typ == t) |> dplyr::right_join(data.frame(year = yrs), by = "year") |> dplyr::arrange(year)   # Lücken als Unterbrechung
+        p <- p |> add_trace(data = dt, x = ~year, y = ~value, type = "scatter", mode = "lines+markers", name = TF_LAB[[t]],
                                     line = list(color = TF_COL[[t]], width = 2), marker = list(color = TF_COL[[t]], size = 8),
                                     connectgaps = FALSE, text = ~turnier,
                                     hovertemplate = paste0("<b>", TF_LAB[[t]], " %{x}</b><br>%{y} ",
@@ -128,7 +131,7 @@ mod_history_server <- function(id, db) {
     output$tf_table <- DT::renderDT({
       d <- tf_data(); shiny::validate(shiny::need(nrow(d) > 0, ""))
       d |> dplyr::mutate(typ = factor(TF_LAB[typ], levels = unname(TF_LAB))) |> dplyr::arrange(typ) |> dplyr::select(year, typ, value) |>
-        tidyr::pivot_wider(names_from = typ, values_from = value) |> dplyr::arrange(dplyr::desc(year)) |> dplyr::rename(Jahr = year) |>
+        pivot_wide("year", "typ", "value") |> dplyr::arrange(dplyr::desc(year)) |> dplyr::rename(Jahr = year) |>
         DT::datatable(rownames = FALSE, options = list(pageLength = 10, dom = "tip", scrollX = TRUE, language = DT_DE))
     })
     output$timeline <- DT::renderDT(HISTORY_EVENTS |> dplyr::mutate(Beleg = link(Beleg)) |>
@@ -157,7 +160,7 @@ mod_history_server <- function(id, db) {
         dplyr::count(lab, year) |> dplyr::group_by(lab) |> dplyr::filter(sum(n) >= 15) |> dplyr::ungroup()
       ord <- x |> dplyr::group_by(lab) |> dplyr::summarise(f = min(year), .groups = "drop") |> dplyr::arrange(dplyr::desc(f))
       x$lab <- factor(x$lab, levels = ord$lab)
-      p <- plotly::plot_ly(x, x = ~year, y = ~lab, type = "scatter", mode = "markers",
+      p <- plot_ly(x, x = ~year, y = ~lab, type = "scatter", mode = "markers",
                            marker = list(size = ~pmin(6 + sqrt(n) * 1.5, 22), color = PAL[["blue"]], opacity = 0.75),
                            text = ~paste0(lab, " · ", year, ": ", n, " Starts"), hoverinfo = "text")
       plotly_base(p, xaxis = list(title = "", dtick = 2, gridcolor = INK$grid), yaxis = list(title = "", gridcolor = INK$grid, type = "category", dtick = 1, tickfont = list(size = 10)),
@@ -165,12 +168,12 @@ mod_history_server <- function(id, db) {
     }
     output$levels <- DT::renderDT({
       db$starts |> dplyr::count(Ebene = level, federation) |>
-        tidyr::pivot_wider(names_from = federation, values_from = n, values_fill = 0) |>
+        pivot_wide("Ebene", "federation", "n", fill = 0) |>
         dplyr::mutate(Gesamt = rowSums(dplyr::across(where(is.numeric)))) |> dplyr::arrange(dplyr::desc(Gesamt)) |>
         DT::datatable(rownames = FALSE, options = list(dom = "t", scrollX = TRUE))
     })
-    output$class_plot <- plotly::renderPlotly(obs_plot("class_raw"))
-    output$age_plot <- plotly::renderPlotly(obs_plot("age_group_raw"))
+    output$class_plot <- renderPlotly(obs_plot("class_raw"))
+    output$age_plot <- renderPlotly(obs_plot("age_group_raw"))
 
   })
 }

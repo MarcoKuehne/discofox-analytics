@@ -19,7 +19,7 @@ mod_overview_ui <- function(id) {
                   bslib::card_header(class = "d-flex justify-content-between align-items-center flex-wrap gap-2", "Erfasste Starts je Jahr",
                     shiny::radioButtons(ns("years_sys"), NULL, inline = TRUE, selected = "beide",
                                         choices = c("TAF & IDO nebeneinander" = "beide", "nur TAF (national)" = "TAF", "nur IDO (international)" = "IDO"))),
-                  plotly::plotlyOutput(ns("years"), height = "330px"),
+                  plotlyOutput(ns("years"), height = "330px"),
                   note(shiny::tags$b("Blau = nationales System (TAF)"), ", ", shiny::tags$b("Orange = internationales System (IDO)"),
                        "; die Helligkeit zeigt die Quelle (dunkel = offizielle Datenbank, heller = Archiv). Jeder Start ist nur einmal gezählt – ",
                        "die Quellen ergänzen sich, sie überschneiden sich nicht. ", shiny::tags$b("Grau schraffiert"), " = Spaßturniere ohne Verband: ",
@@ -85,7 +85,7 @@ mod_overview_server <- function(id, db, parent_session = NULL) {
         sys_tile("Datenbank", paste0("Stand ", format(as.Date(db$built_at), "%d.%m.%Y"), " · App v", APP_VERSION), INK$axis,
                  list(`Personen gesamt` = fmt(nrow(db$persons)), `Spaßturniere ohne Verband` = fmt(o$turniere))))
     })
-    output$years <- plotly::renderPlotly({
+    output$years <- renderPlotly({
       x <- s |> dplyr::mutate(sys = dplyr::case_when(federation == "IDO" ~ "IDO", TRUE ~ "TAF"),
                               quelle = src_short(source_system, federation)) |>
         dplyr::count(year, sys, quelle)
@@ -96,13 +96,13 @@ mod_overview_server <- function(id, db, parent_session = NULL) {
       ord <- intersect(names(SRC_COL), unique(x$quelle))
       x <- x |> dplyr::mutate(quelle = factor(quelle, levels = ord)) |> dplyr::arrange(year, sys, quelle) |>
         dplyr::group_by(year, sys) |> dplyr::mutate(base = cumsum(n) - n, gesamt = sum(n)) |> dplyr::ungroup()
-      p <- plotly::plot_ly()
+      p <- plot_ly()
       for (q in ord) {
         xi <- x[x$quelle == q, ]
         grp <- if (q == offen) "offen" else xi$sys[1]
         mk <- list(color = SRC_COL[[q]], line = list(color = INK$surface, width = 1))
         if (q == offen) mk$pattern <- list(shape = "/", bgcolor = "#efeee8", fgcolor = "#8f8e86", size = 6, solidity = 0.35)
-        p <- p |> plotly::add_bars(data = xi, x = ~year, y = ~n, base = ~base, name = q, offsetgroup = xi$sys[1],
+        p <- p |> add_bars(data = xi, x = ~year, y = ~n, base = ~base, name = q, offsetgroup = xi$sys[1],
                                    legendgroup = grp, legendgrouptitle = list(text = c(TAF = "National (TAF)", IDO = "International (IDO)", offen = "Außerhalb der Verbände")[[grp]]),
                                    marker = mk,
                                    customdata = ~gesamt,
@@ -138,7 +138,7 @@ mod_overview_server <- function(id, db, parent_session = NULL) {
       # schlichte HTML-Tabelle statt DT: lädt sofort und läuft auch in Shinylive (Browser-Version)
       cls <- trimws(paste(ifelse(grepl("future", x$typ), "df-row-future", ""), ifelse(grepl("next", x$typ), "df-row-next", ""),
                           ifelse(grepl("sep", x$typ), "df-row-sep", "")))
-      html_table(x[, c("Datum", "Turnier", "Ort", "Paare")], header = c("Datum", "Turnier", "Ort", "Teilnehmer"), row_class = cls)
+      html_table(x[, c("Datum", "Turnier", "Ort", "Paare")], header = c("Datum", "Turnier", "Ort", "Teilnehmer"), row_class = cls, wrap = "Turnier")
     })
     output$aufstieg <- shiny::renderUI({
       a <- db$aufstieg
@@ -255,7 +255,7 @@ mod_data_ui <- function(id) {
     bslib::nav_panel("Abdeckung",
       note("Fehlende Zeilen heißen ", shiny::tags$b("nicht beobachtet"), ", nicht „nicht gestartet“. Lücken sind hier dokumentiert."),
       bslib::layout_columns(col_widths = c(7, 5),
-        bslib::card(full_screen = TRUE, bslib::card_header("Starts je Jahr × Quelle"), plotly::plotlyOutput(ns("heat"), height = "360px")),
+        bslib::card(full_screen = TRUE, bslib::card_header("Starts je Jahr × Quelle"), plotlyOutput(ns("heat"), height = "360px")),
         bslib::card(bslib::card_header("Bekannte Lücken"), shiny::uiOutput(ns("gaps_txt")), DT::DTOutput(ns("gaps"))))),
     bslib::nav_panel("Quellen", DT::DTOutput(ns("sources"))),
     bslib::nav_panel("Methodik",
@@ -294,11 +294,11 @@ mod_data_ui <- function(id) {
 
 mod_data_server <- function(id, db) {
   shiny::moduleServer(id, function(input, output, session) {
-    output$heat <- plotly::renderPlotly({
+    output$heat <- renderPlotly({
       x <- db$coverage |> dplyr::group_by(year, source_system) |> dplyr::summarise(starts = sum(starts), .groups = "drop")
-      z <- tidyr::pivot_wider(x, names_from = year, values_from = starts, values_fill = 0)
+      z <- pivot_wide(x, "source_system", "year", "starts", fill = 0) |> dplyr::arrange(source_system)
       m <- as.matrix(z[, -1])
-      p <- plotly::plot_ly(x = colnames(m), y = z$source_system, z = m, type = "heatmap",
+      p <- plot_ly(x = colnames(m), y = z$source_system, z = m, type = "heatmap",
                            colorscale = list(c(0, "#f0efec"), c(0.001, "#cde2fb"), c(1, "#104281")),
                            hovertemplate = "%{y}<br>%{x}: %{z} Starts<extra></extra>", showscale = FALSE)
       plotly_base(p, xaxis = list(title = "", dtick = 2), yaxis = list(title = ""), margin = list(l = 230))

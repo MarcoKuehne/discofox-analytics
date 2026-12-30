@@ -4,7 +4,7 @@
 # Daten: ../02_datenbank/discofox_db.rds (lokal, voll) bzw. data/discofox_db.rds (Website, öffentlicher Auszug)
 # =============================================================================
 
-required <- c("shiny", "bslib", "dplyr", "tidyr", "plotly", "DT", "jsonlite")
+required <- c("shiny", "bslib", "dplyr", "DT", "jsonlite")
 missing <- required[!vapply(required, requireNamespace, quietly = TRUE, FUN.VALUE = logical(1))]
 if (length(missing)) stop("Fehlende R-Pakete: ", paste(missing, collapse = ", "), "\nBitte zuerst install_packages.R ausführen.")
 
@@ -34,7 +34,7 @@ main_ui <- do.call(bslib::page_navbar, c(navbar_args, list(
   title = shiny::span(shiny::icon("compact-disc"), " Discofox Analytics"),
   id = "nav", theme = theme, fillable = FALSE,
   window_title = "Discofox Analytics",
-  header = shiny::tags$head(NOINDEX, shiny::includeCSS("www/styles.css")),
+  header = shiny::tags$head(NOINDEX, shiny::includeCSS("www/styles.css"), plotly_head()),
   bslib::nav_panel("Übersicht", icon = shiny::icon("house"), mod_overview_ui("ov")),
   bslib::nav_panel("Paare", icon = shiny::icon("user-group"), mod_pair_ui("pair", YEARS)),
   bslib::nav_panel("Personen", icon = shiny::icon("user"), mod_person_ui("person", YEARS)),

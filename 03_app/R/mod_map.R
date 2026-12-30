@@ -5,10 +5,8 @@
 
 # Neuere plotly-Versionen (plotly.js >= 2.35) kennen "scattermap"/"densitymap" (MapLibre) und markieren
 # die *mapbox-Varianten als veraltet -> automatisch die passende Variante wählen.
-MAP_TRACE <- tryCatch(if ("scattermap" %in% names(plotly::schema(FALSE)$traces)) "scattermap" else "scattermapbox",
-                      error = function(e) "scattermapbox")
-DENS_TRACE <- tryCatch(if ("densitymap" %in% names(plotly::schema(FALSE)$traces)) "densitymap" else "densitymapbox",
-                       error = function(e) "densitymapbox")
+MAP_TRACE <- "scattermap"    # plotly.js liegt der App bei (www/plotly), Version 2.35 kennt MapLibre-Karten
+DENS_TRACE <- "densitymap"
 
 # TAF-Gebiete (Reglement B.9.1) und ungefähre Landesmittelpunkte
 BL_INFO <- tibble::tribble(
@@ -68,35 +66,35 @@ choro_map <- function(polys, ids, values, hover, labels = NULL, lab_lat = NULL, 
   rng <- range(values, na.rm = TRUE); if (diff(rng) == 0) rng <- rng + c(-1, 1)
   ramp <- grDevices::colorRamp(SEQ_BLUE)
   colfun <- function(v) { m <- ramp((v - rng[1]) / diff(rng)); grDevices::rgb(m[, 1], m[, 2], m[, 3], maxColorValue = 255) }
-  p <- plotly::plot_ly()
+  p <- plot_ly()
   for (nm in setdiff(names(base %||% list()), ids)) {
     pp <- base[[nm]]
-    p <- p |> plotly::add_polygons(x = pp$x, y = pp$y, fillcolor = "#efeeea", line = list(color = "white", width = 0.7),
+    p <- p |> add_polygons(x = pp$x, y = pp$y, fillcolor = "#efeeea", line = list(color = "white", width = 0.7),
                                     hoverinfo = "skip", showlegend = FALSE, inherit = FALSE)
   }
   for (i in seq_along(ids)) {
     pp <- polys[[ids[i]]]; if (is.null(pp)) next
-    p <- p |> plotly::add_polygons(x = pp$x, y = pp$y, fillcolor = colfun(values[i]), line = list(color = "white", width = 1),
+    p <- p |> add_polygons(x = pp$x, y = pp$y, fillcolor = colfun(values[i]), line = list(color = "white", width = 1),
                                     text = hover[i], hoverinfo = "text", hoveron = "fills", showlegend = FALSE, inherit = FALSE)
   }
   for (nm in names(outline %||% list())) {
     pp <- outline[[nm]]
-    p <- p |> plotly::add_paths(x = pp$x, y = pp$y, line = list(color = "#16212e", width = 2.2), hoverinfo = "skip", showlegend = FALSE, inherit = FALSE)
+    p <- p |> add_paths(x = pp$x, y = pp$y, line = list(color = "#16212e", width = 2.2), hoverinfo = "skip", showlegend = FALSE, inherit = FALSE)
   }
-  if (!is.null(labels)) p <- p |> plotly::add_text(x = lab_lon, y = lab_lat, text = labels, textfont = list(size = 12, color = ifelse((values - rng[1]) / diff(rng) > 0.55, "white", "#0b0b0b")),
+  if (!is.null(labels)) p <- p |> add_text(x = lab_lon, y = lab_lat, text = labels, textfont = list(size = 12, color = ifelse((values - rng[1]) / diff(rng) > 0.55, "white", "#0b0b0b")),
                                                     hoverinfo = "skip", showlegend = FALSE, inherit = FALSE)
   # Farbskala (unsichtbarer Hilfspunkt)
-  p <- p |> plotly::add_markers(x = mean(xlim %||% range(unlist(lapply(polys, `[[`, "x")), na.rm = TRUE)), y = mean(ylim %||% range(unlist(lapply(polys, `[[`, "y")), na.rm = TRUE)),
+  p <- p |> add_markers(x = mean(xlim %||% range(unlist(lapply(polys, `[[`, "x")), na.rm = TRUE)), y = mean(ylim %||% range(unlist(lapply(polys, `[[`, "y")), na.rm = TRUE)),
                                 marker = list(size = 0.1, opacity = 0, color = rng, cmin = rng[1], cmax = rng[2],
                                               colorscale = list(c(0, SEQ_BLUE[1]), c(0.35, SEQ_BLUE[2]), c(0.7, SEQ_BLUE[3]), c(1, SEQ_BLUE[4])),
                                               showscale = TRUE, colorbar = list(title = unit_label, thickness = 12, len = 0.55, x = 1.0)),
                                 hoverinfo = "skip", showlegend = FALSE, inherit = FALSE)
   lat0 <- mean(ylim %||% c(47, 55))
-  plotly::layout(p, xaxis = list(visible = FALSE, range = xlim, fixedrange = FALSE),
+  layout(p, xaxis = list(visible = FALSE, range = xlim, fixedrange = FALSE),
                  yaxis = list(visible = FALSE, range = ylim, scaleanchor = "x", scaleratio = 1 / cos(lat0 * pi / 180)),
                  margin = list(l = 0, r = 0, t = 0, b = 0), showlegend = FALSE, hovermode = "closest",
                  plot_bgcolor = "rgba(0,0,0,0)", paper_bgcolor = "rgba(0,0,0,0)") |>
-    plotly::config(displaylogo = FALSE, modeBarButtonsToRemove = c("lasso2d", "select2d"))
+    config(displaylogo = FALSE, modeBarButtonsToRemove = c("lasso2d", "select2d"))
 }
 
 REGION_METRICS <- c(
@@ -111,10 +109,10 @@ NATION_METRICS <- c(
 map_layout <- function(p, lat, lon, zoom, legend = TRUE) {
   geo <- list(style = "open-street-map", zoom = zoom, center = list(lat = lat, lon = lon))
   lay <- if (MAP_TRACE == "scattermap") list(map = geo) else list(mapbox = geo)
-  do.call(plotly::layout, c(list(p), lay, list(
+  do.call(layout, c(list(p), lay, list(
     margin = list(l = 0, r = 0, t = 0, b = 0), showlegend = legend,
     legend = list(orientation = "h", x = 0.01, y = 0.01, bgcolor = "rgba(255,255,255,0.9)", bordercolor = INK$axis, borderwidth = 1)))) |>
-    plotly::config(displaylogo = FALSE, scrollZoom = TRUE)
+    config(displaylogo = FALSE, scrollZoom = TRUE)
 }
 fmt_val <- function(x, metric) {
   if (identical(metric, "rel")) return(sprintf("%.0f %%", 100 * x))
@@ -164,50 +162,50 @@ mod_map_ui <- function(id, years) {
     bslib::navset_card_underline(id = ns("view"),
       bslib::nav_panel("TAF-Turnierorte", value = "orte",
         note(shiny::tags$b("TAF-Turnierorte:"), " alle nationalen TAF-Turniere (Ergebnisdatenbank ab 2008, davor aus Archiven 2000–2008) auf der Deutschlandkarte mit Bundesländern und TAF-Gebietsgrenzen."),
-        plotly::plotlyOutput(ns("map"), height = "640px"),
+        plotlyOutput(ns("map"), height = "640px"),
         bslib::layout_columns(col_widths = c(6, 6),
-          bslib::card(full_screen = TRUE, bslib::card_header("TAF-Paarstarts pro Saison nach Turnierart"), plotly::plotlyOutput(ns("trend"), height = "320px")),
-          bslib::card(full_screen = TRUE, bslib::card_header("Häufigste TAF-Austragungsorte"), plotly::plotlyOutput(ns("venues"), height = "320px"))),
+          bslib::card(full_screen = TRUE, bslib::card_header("TAF-Paarstarts pro Saison nach Turnierart"), plotlyOutput(ns("trend"), height = "320px")),
+          bslib::card(full_screen = TRUE, bslib::card_header("Häufigste TAF-Austragungsorte"), plotlyOutput(ns("venues"), height = "320px"))),
         bslib::card(bslib::card_header("TAF-Turniere"), DT::DTOutput(ns("table")))),
       bslib::nav_panel("TAF-Gebiete (N/O/W/S)", value = "gebiete",
         note(shiny::tags$b("TAF-Gebiete:"), " Kennzahlen je Gebiet (Reglement B.9.1) oder je Bundesland – Kartenebene und Kennzahl links wählen."),
         bslib::layout_columns(col_widths = c(7, 5),
-          plotly::plotlyOutput(ns("g_map"), height = "600px"),
+          plotlyOutput(ns("g_map"), height = "600px"),
           shiny::div(
             shiny::h6(shiny::textOutput(ns("g_title"))),
-            plotly::plotlyOutput(ns("g_bar"), height = "300px"),
+            plotlyOutput(ns("g_bar"), height = "300px"),
             DT::DTOutput(ns("g_table")))),
         bslib::card(full_screen = TRUE, bslib::card_header(shiny::textOutput(ns("g_trend_title"), inline = TRUE)),
-                    plotly::plotlyOutput(ns("g_trend"), height = "320px")),
+                    plotlyOutput(ns("g_trend"), height = "320px")),
         bslib::layout_columns(col_widths = c(5, 7),
           bslib::card(bslib::card_header("Gebietsaufteilung (Reglement 2026, B.9.1)"), DT::DTOutput(ns("g_def")),
             note("Neben der Vierteilung kennt das Reglement eine Drei- (NNO/W/SSO) und Zweiteilung (NNO/SSO) bei Bedarf. ",
                  "Ältere Zuordnungen sind online nicht belegt; beobachtet: kombinierte NDM/ODM 2024 und 2026, ODM erst ab 2011.")),
-          bslib::card(bslib::card_header("Gebietsmeisterschaften: Paarstarts je Jahr"), plotly::plotlyOutput(ns("gm_size"), height = "320px")))),
+          bslib::card(bslib::card_header("Gebietsmeisterschaften: Paarstarts je Jahr"), plotlyOutput(ns("gm_size"), height = "320px")))),
       bslib::nav_panel("Reisewege", value = "reisen",
         note(shiny::tags$b("Reisewege:"), " wie weit Paare zu ihren Turnieren fahren – vom Ort ihres Vereins zum Turnierort. ",
              "Ohne Paar-Auswahl: die meistgefahrenen Strecken aller Paare. Auslandsturniere (Flug) nur mit Schalter."),
         bslib::layout_columns(col_widths = c(7, 5),
-          plotly::plotlyOutput(ns("r_map"), height = "620px"),
+          plotlyOutput(ns("r_map"), height = "620px"),
           shiny::div(shiny::uiOutput(ns("r_kpis")),
                      shiny::h6(class = "mt-3", shiny::textOutput(ns("r_top_title"))),
-                     plotly::plotlyOutput(ns("r_top"), height = "420px"))),
+                     plotlyOutput(ns("r_top"), height = "420px"))),
         bslib::layout_columns(col_widths = c(6, 6),
           bslib::card(full_screen = TRUE, bslib::card_header("Wie weit fahren die Paare? Ø einfache Anreise je Saison (Inland)"),
-                      plotly::plotlyOutput(ns("r_trend"), height = "320px"),
+                      plotlyOutput(ns("r_trend"), height = "320px"),
                       note("Mittelwert und Median der einfachen Luftlinie Vereinsort → Turnierort über alle Fahrten der Saison (nur TAF-Turniere in Deutschland).")),
           bslib::card(full_screen = TRUE, bslib::card_header("Kilometer je Saison (Summe aller Paare, Inland)"),
-                      plotly::plotlyOutput(ns("r_total"), height = "320px"),
+                      plotlyOutput(ns("r_total"), height = "320px"),
                       note("Geschätzte Fahrstrecke hin und zurück. Weniger Turniere und Paare → weniger Kilometer insgesamt."))),
         bslib::card(bslib::card_header("Fahrten im Detail (ohne Paar-Auswahl: die 500 weitesten)"), DT::DTOutput(ns("r_table")))),
       bslib::nav_panel("IDO-Nationen (international)", value = "nationen",
         note(shiny::tags$b("IDO international:"), " Weltmeisterschaften, Europameisterschaften und World Cups Discofox nach Nation – getrennt von den nationalen TAF-Auswertungen."),
         bslib::layout_columns(col_widths = c(7, 5),
-          plotly::plotlyOutput(ns("n_map"), height = "600px"),
-          shiny::div(shiny::h6(shiny::textOutput(ns("n_title"))), plotly::plotlyOutput(ns("n_bar"), height = "560px"))),
+          plotlyOutput(ns("n_map"), height = "600px"),
+          shiny::div(shiny::h6(shiny::textOutput(ns("n_title"))), plotlyOutput(ns("n_bar"), height = "560px"))),
         bslib::layout_columns(col_widths = c(6, 6),
           bslib::card(full_screen = TRUE, bslib::card_header("IDO-Medaillenspiegel Discofox"), DT::DTOutput(ns("n_medals"))),
-          bslib::card(full_screen = TRUE, bslib::card_header("IDO-Medaillen je Jahr – Top-Nationen"), plotly::plotlyOutput(ns("n_trend"), height = "360px"))),
+          bslib::card(full_screen = TRUE, bslib::card_header("IDO-Medaillen je Jahr – Top-Nationen"), plotlyOutput(ns("n_trend"), height = "360px"))),
         note("Medaillen = Paarwettbewerbe; Jack & Jill zählt bei Starts mit. Nation = vom Paar gemeldete Nation; Schreibweisen vereinheitlicht."))
     )
   )
@@ -244,16 +242,16 @@ mod_map_server <- function(id, db) {
 
     # Deutschlandkarte als Vektorgrafik: Bundesländer (dünn) + TAF-Gebiete (kräftig), darauf Turnierorte bzw. Dichte
     germany_base <- function() {
-      p <- plotly::plot_ly()
+      p <- plot_ly()
       for (nm in names(POLY_BL)) {
         pp <- POLY_BL[[nm]]; reg <- BL_INFO$region[match(nm, BL_INFO$bundesland)]
-        p <- p |> plotly::add_polygons(x = pp$x, y = pp$y, fillcolor = grDevices::adjustcolor(REGION_COL[[reg]], alpha.f = 0.07),
+        p <- p |> add_polygons(x = pp$x, y = pp$y, fillcolor = grDevices::adjustcolor(REGION_COL[[reg]], alpha.f = 0.07),
                                        line = list(color = "#c9c7c1", width = 0.8), text = paste0(nm, " · Gebiet ", reg),
                                        hoverinfo = "text", hoveron = "fills", showlegend = FALSE, inherit = FALSE)
       }
       for (nm in names(POLY_REG)) {
         pp <- POLY_REG[[nm]]
-        p <- p |> plotly::add_paths(x = pp$x, y = pp$y, line = list(color = "#52514e", width = 1.6), hoverinfo = "skip", showlegend = FALSE, inherit = FALSE)
+        p <- p |> add_paths(x = pp$x, y = pp$y, line = list(color = "#52514e", width = 1.6), hoverinfo = "skip", showlegend = FALSE, inherit = FALSE)
       }
       p
     }
@@ -270,7 +268,7 @@ mod_map_server <- function(id, db) {
       x
     })
     rp <- shiny::reactive({ x <- rr(); if (nzchar(input$r_pair %||% "")) x |> dplyr::filter(pair_id == input$r_pair) else x })
-    output$r_map <- plotly::renderPlotly({
+    output$r_map <- renderPlotly({
       x <- rp(); shiny::validate(shiny::need(nrow(x) > 0, "Keine Fahrten für diese Auswahl."))
       einzel <- nzchar(input$r_pair %||% "")
       inl <- x |> dplyr::filter(!ausland)
@@ -285,19 +283,19 @@ mod_map_server <- function(id, db) {
         for (st in unique(as.character(f$stufe))) {
           d <- f[f$stufe == st, ]
           xs <- as.vector(rbind(d$h_lon, d$e_lon, NA)); ys <- as.vector(rbind(d$h_lat, d$e_lat, NA))
-          p <- p |> plotly::add_paths(x = xs, y = ys, line = list(color = grDevices::adjustcolor(PAL[["blue"]], alpha.f = if (einzel) 0.55 else 0.45), width = breite[[st]]),
+          p <- p |> add_paths(x = xs, y = ys, line = list(color = grDevices::adjustcolor(PAL[["blue"]], alpha.f = if (einzel) 0.55 else 0.45), width = breite[[st]]),
                                       hoverinfo = "skip", name = st, showlegend = !einzel, inherit = FALSE)
         }
         ziele <- f |> dplyr::group_by(city, e_lat, e_lon) |> dplyr::summarise(n = sum(n), .groups = "drop")
         ziele$sz <- 6 + 22 * sqrt(ziele$n / max(ziele$n))
-        p <- p |> plotly::add_markers(data = ziele, x = ~e_lon, y = ~e_lat, name = "Turnierort",
+        p <- p |> add_markers(data = ziele, x = ~e_lon, y = ~e_lat, name = "Turnierort",
                                       marker = list(color = PAL[["orange"]], size = ziele$sz, line = list(color = "#fff", width = 1)),
                                       text = ~paste0("<b>", city, "</b><br>", n, " Fahrten"), hoverinfo = "text", inherit = FALSE)
         heim <- f |> dplyr::group_by(heimat, h_lat, h_lon) |> dplyr::summarise(n = sum(n), .groups = "drop")
-        p <- p |> plotly::add_markers(data = heim, x = ~h_lon, y = ~h_lat, name = "Vereinsort", symbol = I("diamond"),
+        p <- p |> add_markers(data = heim, x = ~h_lon, y = ~h_lat, name = "Vereinsort", symbol = I("diamond"),
                                       marker = list(color = INK$primary %||% "#0b0b0b", size = if (einzel) 13 else 7, line = list(color = "#fff", width = 1)),
                                       text = ~paste0("<b>", heimat, "</b> (Vereinsort)<br>", n, " Fahrten"), hoverinfo = "text", inherit = FALSE)
-        if (einzel) p <- p |> plotly::add_text(data = ziele, x = ~e_lon, y = ~e_lat, text = ~city, textposition = "top center",
+        if (einzel) p <- p |> add_text(data = ziele, x = ~e_lon, y = ~e_lat, text = ~city, textposition = "top center",
                                                textfont = list(size = 10, color = INK$secondary %||% "#52514e"), hoverinfo = "skip", showlegend = FALSE, inherit = FALSE)
       }
       germany_layout(p)
@@ -312,19 +310,19 @@ mod_map_server <- function(id, db) {
         if (isTRUE(input$r_abroad)) kpi("Ausland (Flug)", fkm(nrow(aus)), paste0("≈ ", fkm(sum(aus$km_fahrt)), " km")) else NULL)
     })
     output$r_top_title <- shiny::renderText(if (nzchar(input$r_pair %||% "")) "Weiteste Fahrten" else "Vielfahrer im Zeitraum (km, hin + zurück)")
-    output$r_top <- plotly::renderPlotly({
+    output$r_top <- renderPlotly({
       x <- rp(); shiny::req(nrow(x) > 0)
       if (nzchar(input$r_pair %||% "")) {
         d <- x |> dplyr::arrange(dplyr::desc(km_luftlinie)) |> utils::head(15) |>
           dplyr::mutate(lab = paste0(city, " ", format(event_date, "%d.%m.%Y")), lab = factor(lab, rev(unique(lab))))
-        p <- plotly::plot_ly(d, y = ~lab, x = ~km_luftlinie, type = "bar", orientation = "h",
+        p <- plot_ly(d, y = ~lab, x = ~km_luftlinie, type = "bar", orientation = "h",
                              marker = list(color = ifelse(d$ausland, "#a6c9f1", PAL[["blue"]])),
                              text = ~paste0(event_title, "<br>ab ", heimat, ": ", km_luftlinie, " km"), hoverinfo = "text", textposition = "none")
         plotly_base(p, xaxis = list(title = "km einfach (Luftlinie)"), yaxis = list(title = ""), margin = list(l = 150))
       } else {
         d <- x |> dplyr::group_by(pair_label) |> dplyr::summarise(km = sum(km_fahrt), n = dplyr::n(), .groups = "drop") |>
           dplyr::arrange(dplyr::desc(km)) |> utils::head(15) |> dplyr::mutate(pair_label = factor(pair_label, rev(pair_label)))
-        p <- plotly::plot_ly(d, y = ~pair_label, x = ~km, type = "bar", orientation = "h", marker = list(color = PAL[["blue"]]),
+        p <- plot_ly(d, y = ~pair_label, x = ~km, type = "bar", orientation = "h", marker = list(color = PAL[["blue"]]),
                              text = ~paste0(pair_label, "<br>", fkm(km), " km in ", n, " Fahrten"), hoverinfo = "text", textposition = "none")
         plotly_base(p, xaxis = list(title = "km (hin + zurück, geschätzt)"), yaxis = list(title = ""), margin = list(l = 220))
       }
@@ -336,19 +334,19 @@ mod_map_server <- function(id, db) {
                                                   km = sum(km_fahrt), fahrten = dplyr::n(), paare = dplyr::n_distinct(pair_id), .groups = "drop") |>
         dplyr::filter(fahrten >= 30)
     })
-    output$r_trend <- plotly::renderPlotly({
+    output$r_trend <- renderPlotly({
       d <- trend_data()
-      p <- plotly::plot_ly(d, x = ~year) |>
-        plotly::add_lines(y = ~mittel, name = "Mittelwert", line = list(color = PAL[["blue"]], width = 2.5),
+      p <- plot_ly(d, x = ~year) |>
+        add_lines(y = ~mittel, name = "Mittelwert", line = list(color = PAL[["blue"]], width = 2.5),
                           hovertemplate = "%{x}: Ø %{y:.0f} km<extra></extra>") |>
-        plotly::add_lines(y = ~median, name = "Median", line = list(color = PAL[["orange"]], width = 2, dash = "dot"),
+        add_lines(y = ~median, name = "Median", line = list(color = PAL[["orange"]], width = 2, dash = "dot"),
                           hovertemplate = "%{x}: Median %{y:.0f} km<extra></extra>")
       plotly_base(p, xaxis = list(title = "", dtick = 2), yaxis = list(title = "km einfach (Luftlinie)", rangemode = "tozero"),
                   legend = list(orientation = "h", y = -0.15))
     })
-    output$r_total <- plotly::renderPlotly({
+    output$r_total <- renderPlotly({
       d <- trend_data()
-      p <- plotly::plot_ly(d, x = ~year, y = ~km, type = "bar", marker = list(color = PAL[["blue"]]),
+      p <- plot_ly(d, x = ~year, y = ~km, type = "bar", marker = list(color = PAL[["blue"]]),
                            text = ~paste0(year, ": ", fkm(km), " km · ", fahrten, " Fahrten · ", paare, " Paare"), hoverinfo = "text", textposition = "none")
       plotly_base(p, xaxis = list(title = "", dtick = 2), yaxis = list(title = "km (hin + zurück)"))
     })
@@ -365,13 +363,13 @@ mod_map_server <- function(id, db) {
     })
 
     germany_layout <- function(p) {
-      plotly::layout(p, xaxis = list(visible = FALSE, range = c(5.6, 15.3)),
+      layout(p, xaxis = list(visible = FALSE, range = c(5.6, 15.3)),
                      yaxis = list(visible = FALSE, range = c(47.2, 55.1), scaleanchor = "x", scaleratio = 1 / cos(51 * pi / 180)),
                      margin = list(l = 0, r = 0, t = 0, b = 0), hovermode = "closest", plot_bgcolor = "rgba(0,0,0,0)", paper_bgcolor = "rgba(0,0,0,0)",
                      legend = list(orientation = "h", x = 0.01, y = 0.01, bgcolor = "rgba(255,255,255,0.9)", bordercolor = INK$axis, borderwidth = 1)) |>
-        plotly::config(displaylogo = FALSE, modeBarButtonsToRemove = c("lasso2d", "select2d"))
+        config(displaylogo = FALSE, modeBarButtonsToRemove = c("lasso2d", "select2d"))
     }
-    output$map <- plotly::renderPlotly({
+    output$map <- renderPlotly({
       e <- ev() |> dplyr::filter(!is.na(lat), lon > 5, lon < 16, lat > 47, lat < 55.5)
       shiny::validate(shiny::need(nrow(e) > 0, "Keine TAF-Turniere mit Koordinaten für diese Auswahl."))
       p <- germany_base()
@@ -383,13 +381,13 @@ mod_map_server <- function(id, db) {
         z <- matrix(0, length(gy), length(gx))
         for (i in seq_len(nrow(e))) z <- z + w[i] * outer(gy, gx, function(yy, xx) exp(-(((xx - e$lon[i]) * cos(51 * pi / 180))^2 + (yy - e$lat[i])^2) / (2 * bw^2)))
         z[z < max(z) * 0.03] <- NA
-        p <- p |> plotly::add_trace(type = "contour", x = gx, y = gy, z = z, inherit = FALSE, showscale = TRUE, opacity = 0.75,
+        p <- p |> add_trace(type = "contour", x = gx, y = gy, z = z, inherit = FALSE, showscale = TRUE, opacity = 0.75,
                                     contours = list(coloring = "fill", showlines = FALSE), line = list(width = 0), ncontours = 14,
                                     colorscale = list(c(0, "#fff3b0"), c(0.35, "#fdb84f"), c(0.7, "#ea5f2b"), c(1, "#9c1d1d")),
                                     colorbar = list(title = if (w_pairs) "Paarstarts" else "Turniere", thickness = 12, len = 0.5, tickvals = NULL, showticklabels = FALSE),
                                     hoverinfo = "skip", name = "Dichte")
         top <- e |> dplyr::count(city, lat, lon, sort = TRUE) |> utils::head(8)
-        p <- p |> plotly::add_text(data = top, x = ~lon, y = ~lat, text = ~city, textfont = list(size = 11, color = "#0b0b0b"),
+        p <- p |> add_text(data = top, x = ~lon, y = ~lat, text = ~city, textfont = list(size = 11, color = "#0b0b0b"),
                                    hovertext = ~paste0(city, ": ", n, " Turniere"), hoverinfo = "text", showlegend = FALSE, inherit = FALSE)
       } else {
         if (input$mode == "places") {
@@ -409,7 +407,7 @@ mod_map_server <- function(id, db) {
         }
         for (g in intersect(names(MAP_COL), unique(d$grp))) {
           dg <- d |> dplyr::filter(grp == g)
-          p <- p |> plotly::add_markers(data = dg, x = ~lon, y = ~lat, name = g, text = ~txt, hoverinfo = "text", inherit = FALSE,
+          p <- p |> add_markers(data = dg, x = ~lon, y = ~lat, name = g, text = ~txt, hoverinfo = "text", inherit = FALSE,
                                         marker = list(size = ~size, color = MAP_COL[[g]], opacity = 0.8, sizemode = "diameter",
                                                       line = list(color = "white", width = 1)))
         }
@@ -417,22 +415,22 @@ mod_map_server <- function(id, db) {
       germany_layout(p)
     })
 
-    output$trend <- plotly::renderPlotly({
+    output$trend <- renderPlotly({
       e <- ev() |> dplyr::group_by(year, map_group) |> dplyr::summarise(pairs = sum(n_pairs), .groups = "drop")
       shiny::validate(shiny::need(nrow(e) > 0, "Keine Daten."))
-      p <- plotly::plot_ly()
+      p <- plot_ly()
       for (g in intersect(names(MAP_COL), unique(e$map_group))) {
         eg <- e |> dplyr::filter(map_group == g)
-        p <- p |> plotly::add_bars(data = eg, x = ~year, y = ~pairs, name = g, marker = list(color = MAP_COL[[g]]),
+        p <- p |> add_bars(data = eg, x = ~year, y = ~pairs, name = g, marker = list(color = MAP_COL[[g]]),
                                    text = ~paste0(year, " · ", g, ": ", pairs, " Paarstarts"), hoverinfo = "text", textposition = "none")
       }
       plotly_base(p, barmode = "stack", bargap = 0.15, xaxis = list(title = "", dtick = 2),
                   yaxis = list(title = "Paarstarts", gridcolor = INK$grid), legend = list(orientation = "h", y = -0.2))
     })
-    output$venues <- plotly::renderPlotly({
+    output$venues <- renderPlotly({
       v <- ev() |> dplyr::count(city, sort = TRUE) |> dplyr::filter(!is.na(city)) |> utils::head(15)
       shiny::validate(shiny::need(nrow(v) > 0, "Keine Daten."))
-      p <- plotly::plot_ly(v, y = ~stats::reorder(city, n), x = ~n, type = "bar", orientation = "h",
+      p <- plot_ly(v, y = ~stats::reorder(city, n), x = ~n, type = "bar", orientation = "h",
                            marker = list(color = PAL[["blue"]]), text = ~n, textposition = "outside",
                            hovertemplate = "%{y}: %{x} Turniere<extra></extra>")
       plotly_base(p, xaxis = list(title = "Turniere", gridcolor = INK$grid), yaxis = list(title = ""), margin = list(l = 140))
@@ -483,7 +481,7 @@ mod_map_server <- function(id, db) {
     output$g_title <- shiny::renderText(paste0(g_lab(), " · ", input$years[1], "–", input$years[2]))
     output$g_trend_title <- shiny::renderText(paste0(g_lab(), " je Jahr und TAF-Gebiet"))
 
-    output$g_map <- plotly::renderPlotly({
+    output$g_map <- renderPlotly({
       d <- g_data()
       shiny::validate(shiny::need(nrow(d) > 0, "Keine Daten für diese Auswahl."))
       if (input$g_level == "region") {
@@ -500,12 +498,12 @@ mod_map_server <- function(id, db) {
                   lab_lat = info$lat, lab_lon = info$lon, outline = POLY_REG, xlim = c(5.6, 15.3), ylim = c(47.2, 55.1))
       }
     })
-    output$g_bar <- plotly::renderPlotly({
+    output$g_bar <- renderPlotly({
       d <- g_data()
       shiny::validate(shiny::need(nrow(d) > 0, "Keine Daten."))
       reg <- if (input$g_level == "region") d$unit else BL_INFO$region[match(d$unit, BL_INFO$bundesland)]
       d$col <- unname(REGION_COL[reg])
-      p <- plotly::plot_ly(d, y = ~stats::reorder(unit, value), x = ~value, type = "bar", orientation = "h",
+      p <- plot_ly(d, y = ~stats::reorder(unit, value), x = ~value, type = "bar", orientation = "h",
                            marker = list(color = ~col), text = ~fmt_val(value, input$g_metric), textposition = "outside", cliponaxis = FALSE,
                            hovertemplate = "%{y}: %{text}<extra></extra>")
       xr <- if (input$g_metric == "elo_top10") list(title = "", range = c(1400, max(d$value) + 40), gridcolor = INK$grid) else list(title = "", range = c(0, max(d$value) * 1.15), gridcolor = INK$grid)
@@ -520,31 +518,31 @@ mod_map_server <- function(id, db) {
                          `Ø Leistungsindex` = sprintf("%.0f %%", 100 * mean(rel_place, na.rm = TRUE)), .groups = "drop") |>
         DT::datatable(rownames = FALSE, options = list(dom = "t", scrollX = TRUE))
     })
-    output$g_trend <- plotly::renderPlotly({
+    output$g_trend <- renderPlotly({
       d <- region_metric(st(), "region", input$g_metric, by_year = TRUE)
       shiny::validate(shiny::need(nrow(d) > 0, "Keine Daten."))
-      p <- plotly::plot_ly()
+      p <- plot_ly()
       line <- input$g_metric == "elo_top10"
       for (g in names(REGION_COL)) {
         dg <- d |> dplyr::filter(unit == g) |> dplyr::arrange(year)
         if (!nrow(dg)) next
-        p <- if (line) p |> plotly::add_trace(data = dg, x = ~year, y = ~value, type = "scatter", mode = "lines+markers", name = g,
+        p <- if (line) p |> add_trace(data = dg, x = ~year, y = ~value, type = "scatter", mode = "lines+markers", name = g,
                                               line = list(color = REGION_COL[[g]], width = 2), marker = list(color = REGION_COL[[g]], size = 7),
                                               hovertemplate = paste0("%{x} · ", g, ": %{y:.0f}<extra></extra>"))
-             else p |> plotly::add_bars(data = dg, x = ~year, y = ~value, name = g, marker = list(color = REGION_COL[[g]]),
+             else p |> add_bars(data = dg, x = ~year, y = ~value, name = g, marker = list(color = REGION_COL[[g]]),
                                         hovertemplate = paste0("%{x} · ", g, ": %{y}<extra></extra>"))
       }
       plotly_base(p, barmode = "stack", bargap = 0.15, xaxis = list(title = "", dtick = 2),
                   yaxis = list(title = g_lab(), gridcolor = INK$grid), legend = list(orientation = "h", y = -0.2))
     })
     output$g_def <- DT::renderDT(DT::datatable(GEBIETE, rownames = FALSE, options = list(dom = "t", scrollX = TRUE)))
-    output$gm_size <- plotly::renderPlotly({
+    output$gm_size <- renderPlotly({
       x <- st() |> dplyr::filter(!is.na(title_region), start_type == "Paar") |> dplyr::count(year, title_region)
       shiny::validate(shiny::need(nrow(x) > 0, "Keine Gebietsmeisterschaften in der Auswahl."))
-      p <- plotly::plot_ly()
+      p <- plot_ly()
       for (g in names(REGION_COL)) {
         dg <- x |> dplyr::filter(title_region == g)
-        if (nrow(dg)) p <- p |> plotly::add_bars(data = dg, x = ~year, y = ~n, name = paste0(substr(g, 1, 1), "DM"), marker = list(color = REGION_COL[[g]]),
+        if (nrow(dg)) p <- p |> add_bars(data = dg, x = ~year, y = ~n, name = paste0(substr(g, 1, 1), "DM"), marker = list(color = REGION_COL[[g]]),
                                                  hovertemplate = paste0("%{x} · ", g, ": %{y} Paarstarts<extra></extra>"))
       }
       plotly_base(p, barmode = "stack", bargap = 0.15, xaxis = list(title = "", dtick = 2),
@@ -572,17 +570,17 @@ mod_map_server <- function(id, db) {
         dplyr::filter(input$n_metric != "rel" | n >= 5) |> dplyr::select(nation, value)
     })
     output$n_title <- shiny::renderText(paste0(n_lab(), " · ", paste(input$n_event, collapse = "/"), " · ", input$years[1], "–", input$years[2]))
-    output$n_map <- plotly::renderPlotly({
+    output$n_map <- renderPlotly({
       d <- n_data() |> dplyr::inner_join(NATION_INFO, by = "nation") |> dplyr::filter(value > 0)
       shiny::validate(shiny::need(nrow(d) > 0, "Keine IDO-Daten für diese Auswahl."))
       if (input$n_mode == "circles") {
         mx <- max(d$value)
         d <- d |> dplyr::mutate(size = 16 + 60 * sqrt(value / mx), de = nation == "Germany")
-        p <- plotly::plot_ly()
+        p <- plot_ly()
         for (k in c(FALSE, TRUE)) {
           dk <- d |> dplyr::filter(de == k)
           if (!nrow(dk)) next
-          p <- p |> plotly::add_trace(data = dk, type = MAP_TRACE, mode = "markers+text", lat = ~lat, lon = ~lon,
+          p <- p |> add_trace(data = dk, type = MAP_TRACE, mode = "markers+text", lat = ~lat, lon = ~lon,
                                       name = if (k) "Deutschland" else "andere Nationen",
                                       text = ~fmt_val(value, input$n_metric), textfont = list(color = "white", size = 12),
                                       hovertext = ~paste0("<b>", land, "</b><br>", n_lab(), ": ", fmt_val(value, input$n_metric)), hoverinfo = "text",
@@ -595,12 +593,12 @@ mod_map_server <- function(id, db) {
                 labels = fmt_val(d$value, input$n_metric), lab_lat = d$lat, lab_lon = d$lon,
                 xlim = c(-10, 42), ylim = c(36, 64))
     })
-    output$n_bar <- plotly::renderPlotly({
+    output$n_bar <- renderPlotly({
       d <- n_data() |> dplyr::left_join(NATION_INFO |> dplyr::select(nation, land), by = "nation") |>
         dplyr::mutate(land = dplyr::coalesce(land, nation), col = ifelse(nation == "Germany", PAL[["blue"]], PAL[["red"]])) |>
         dplyr::arrange(dplyr::desc(value)) |> utils::head(20)
       shiny::validate(shiny::need(nrow(d) > 0, "Keine Daten."))
-      p <- plotly::plot_ly(d, y = ~stats::reorder(land, value), x = ~value, type = "bar", orientation = "h", marker = list(color = ~col),
+      p <- plot_ly(d, y = ~stats::reorder(land, value), x = ~value, type = "bar", orientation = "h", marker = list(color = ~col),
                            text = ~fmt_val(value, input$n_metric), textposition = "outside", cliponaxis = FALSE, hovertemplate = "%{y}: %{text}<extra></extra>")
       plotly_base(p, xaxis = list(title = "", gridcolor = INK$grid), yaxis = list(title = ""), margin = list(l = 110), showlegend = FALSE)
     })
@@ -613,19 +611,19 @@ mod_map_server <- function(id, db) {
         dplyr::transmute(Nation, Gold, Silber, Bronze, Gesamt = Gold + Silber + Bronze, Starts, Paare) |>
         DT::datatable(rownames = FALSE, options = list(dom = "tp", pageLength = 12, scrollX = TRUE, language = DT_DE))
     })
-    output$n_trend <- plotly::renderPlotly({
+    output$n_trend <- renderPlotly({
       d <- ido() |> dplyr::filter(podium, start_type == "Paar") |> dplyr::count(year, nation)
       shiny::validate(shiny::need(nrow(d) > 0, "Keine Medaillen in der Auswahl."))
       top <- d |> dplyr::group_by(nation) |> dplyr::summarise(n = sum(n)) |> dplyr::arrange(dplyr::desc(n)) |> utils::head(5) |> dplyr::pull(nation)
       d <- d |> dplyr::mutate(nation = ifelse(nation %in% top, nation, "Andere")) |> dplyr::count(year, nation, wt = n)
       cols <- c(Germany = PAL[["blue"]], setNames(c(PAL[["red"]], PAL[["aqua"]], PAL[["yellow"]], PAL[["violet"]]), setdiff(top, "Germany")[1:4]), Andere = "#b5b3ad")
-      p <- plotly::plot_ly()
+      p <- plot_ly()
       for (g in c(top, "Andere")) {
         dg <- d |> dplyr::filter(nation == g)
         if (!nrow(dg)) next
         lab <- NATION_INFO$land[match(g, NATION_INFO$nation)] %||% g
         if (is.na(lab)) lab <- g
-        p <- p |> plotly::add_bars(data = dg, x = ~year, y = ~n, name = lab, marker = list(color = cols[[g]]),
+        p <- p |> add_bars(data = dg, x = ~year, y = ~n, name = lab, marker = list(color = cols[[g]]),
                                    hovertemplate = paste0("%{x} · ", lab, ": %{y} Medaillen<extra></extra>"))
       }
       plotly_base(p, barmode = "stack", bargap = 0.15, xaxis = list(title = "", dtick = 2),

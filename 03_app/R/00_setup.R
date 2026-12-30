@@ -112,12 +112,12 @@ fmt_date <- function(d) ifelse(is.na(d), "–", format(as.Date(d), "%d.%m.%Y"))
 fmt_place <- function(p, n) ifelse(is.na(p), "–", ifelse(is.na(n), paste0(p, "."), paste0(p, ". von ", n)))
 
 plotly_base <- function(p, ...) {
-  p |> plotly::layout(
+  p |> layout(
     font = list(family = "system-ui, -apple-system, 'Segoe UI', sans-serif", color = INK$secondary, size = 12),
     paper_bgcolor = "rgba(0,0,0,0)", plot_bgcolor = INK$surface,
     hoverlabel = list(bgcolor = "white", bordercolor = INK$axis, font = list(color = INK$primary)),
     ...) |>
-    plotly::config(displaylogo = FALSE, locale = "de",
+    config(displaylogo = FALSE, locale = "de",
                    modeBarButtonsToRemove = c("lasso2d", "select2d", "autoScale2d", "toggleSpikelines"))
 }
 
@@ -128,10 +128,14 @@ options(DT.options = list(language = DT_DE))   # deutsche Tabellenbeschriftung �
 
 # Schlichte HTML-Tabelle (ohne DT) für kleine, feste Listen – z. B. auf der Startseite.
 #   cells: benannte Liste mit Tag-Listen, die einzelne Spalten ersetzen (z. B. Paar-Links)
-#   row_class: CSS-Klasse je Zeile; align: Ausrichtung je Spalte
-html_table <- function(df, header = names(df), cells = list(), row_class = NULL, align = NULL) {
+#   row_class: CSS-Klasse je Zeile; align: Ausrichtung je Spalte; wrap: Spalten, die umbrechen dürfen
+html_table <- function(df, header = names(df), cells = list(), row_class = NULL, align = NULL, wrap = NULL) {
   df <- as.data.frame(df, stringsAsFactors = FALSE)
-  al <- function(j) if (is.null(align)) NULL else paste0("text-align:", align[j])
+  al <- function(j) {
+    s <- paste0(if (!is.null(align)) paste0("text-align:", align[j], ";") else "",
+                if (names(df)[j] %in% wrap) "white-space:normal;min-width:12rem;" else "")
+    if (nzchar(s)) s else NULL
+  }
   rows <- lapply(seq_len(nrow(df)), function(i) {
     tds <- lapply(seq_along(df), function(j) {
       nm <- names(df)[j]
@@ -144,6 +148,21 @@ html_table <- function(df, header = names(df), cells = list(), row_class = NULL,
     shiny::tags$table(class = "table table-sm df-htab",
       shiny::tags$thead(shiny::tags$tr(lapply(seq_along(header), function(j) shiny::tags$th(style = al(j), header[j])))),
       shiny::tags$tbody(rows)))
+}
+
+# Lang → breit (Ersatz für tidyr::pivot_wider; Spalten in Reihenfolge des Auftretens bzw. der Faktorstufen)
+pivot_wide <- function(df, id, names_from, values_from, fill = NA) {
+  df <- as.data.frame(df, stringsAsFactors = FALSE)
+  keys <- unique(as.character(df[[names_from]]))
+  if (is.factor(df[[names_from]])) keys <- intersect(levels(df[[names_from]]), keys)
+  out <- unique(df[id])
+  for (k in keys) {
+    s <- df[as.character(df[[names_from]]) == k, c(id, values_from), drop = FALSE]
+    names(s)[ncol(s)] <- k
+    out <- merge(out, s, by = id, all.x = TRUE, sort = FALSE)
+    if (!is.na(fill)) out[[k]][is.na(out[[k]])] <- fill
+  }
+  tibble::as_tibble(out)
 }
 
 # Date-Spalten deutsch anzeigen (TT.MM.JJJJ), aber nach dem echten Datum sortieren

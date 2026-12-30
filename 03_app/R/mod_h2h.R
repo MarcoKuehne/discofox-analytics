@@ -40,14 +40,14 @@ mod_h2h_ui <- function(id) {
     shiny::uiOutput(ns("kpis")),
     bslib::layout_columns(col_widths = c(7, 5),
       bslib::card(full_screen = TRUE, bslib::card_header("Direkte Duelle: Platz A vs. Platz B"),
-                  plotly::plotlyOutput(ns("duel_plot"), height = "380px")),
+                  plotlyOutput(ns("duel_plot"), height = "380px")),
       bslib::card(bslib::card_header("Statistische Auswertung"), shiny::uiOutput(ns("tests")))
     ),
     bslib::layout_columns(col_widths = c(6, 6),
       bslib::card(full_screen = TRUE, bslib::card_header("Elo-Verlauf beider Paare"),
-                  plotly::plotlyOutput(ns("elo_plot"), height = "320px")),
+                  plotlyOutput(ns("elo_plot"), height = "320px")),
       bslib::card(full_screen = TRUE, bslib::card_header("Kontext: Leistungsindex von A mit/ohne B im Turnier"),
-                  plotly::plotlyOutput(ns("context_plot"), height = "320px"))
+                  plotlyOutput(ns("context_plot"), height = "320px"))
     ),
     bslib::card(bslib::card_header("Alle direkten Duelle"), DT::DTOutput(ns("table")))
   )
@@ -144,18 +144,18 @@ mod_h2h_server <- function(id, db, default_pair) {
       )
     })
 
-    output$duel_plot <- plotly::renderPlotly({
+    output$duel_plot <- renderPlotly({
       d <- duels()
       shiny::validate(shiny::need(nrow(d) > 0, "Keine direkten Duelle."))
       mx <- max(c(d$place_a, d$place_b)) + 1
       col <- ifelse(d$result == "A vorn", PAIR_COL[1], ifelse(d$result == "B vorn", PAIR_COL[2], INK$muted))
-      p <- plotly::plot_ly(d, x = ~place_b, y = ~place_a, type = "scatter", mode = "markers",
+      p <- plot_ly(d, x = ~place_b, y = ~place_a, type = "scatter", mode = "markers",
                            marker = list(size = ifelse(d$federation == "IDO", 14, 12), color = col,
                                          symbol = ifelse(d$federation == "IDO", "diamond", "circle"), line = list(color = "white", width = 1.5)),
                            text = ~paste0(fmt_date(event_date), " · ", event_label, ifelse(federation == "IDO", " (IDO)", ""), "<br>", event_title, "<br>", age_group, " ", dplyr::coalesce(perf_class, ""),
                                           "<br>A: ", place_a, ". · B: ", place_b, ". (Feld ", field_size, ")"),
                            hoverinfo = "text") |>
-        plotly::add_segments(x = 0.5, xend = mx, y = 0.5, yend = mx, line = list(color = INK$axis, dash = "dot"),
+        add_segments(x = 0.5, xend = mx, y = 0.5, yend = mx, line = list(color = INK$axis, dash = "dot"),
                              hoverinfo = "skip", inherit = FALSE, showlegend = FALSE)
       plotly_base(p, showlegend = FALSE,
                   xaxis = list(title = paste("Platz", lab(input$b)), autorange = "reversed", dtick = 1, gridcolor = INK$grid),
@@ -164,14 +164,14 @@ mod_h2h_server <- function(id, db, default_pair) {
                                           text = "oberhalb der Diagonale: A vorn", font = list(color = INK$muted, size = 11), xanchor = "left")))
     })
 
-    output$elo_plot <- plotly::renderPlotly({
+    output$elo_plot <- renderPlotly({
       ids <- c(input$a, input$b)
       e <- db$elo |> dplyr::filter(pair_id %in% ids)
       shiny::validate(shiny::need(nrow(e) > 0, "Kein Elo-Verlauf."))
-      p <- plotly::plot_ly()
+      p <- plot_ly()
       for (k in 1:2) {
         ek <- e |> dplyr::filter(pair_id == ids[k]) |> dplyr::arrange(event_date)
-        if (nrow(ek)) p <- p |> plotly::add_trace(data = ek, x = ~event_date, y = ~elo_after, type = "scatter", mode = "lines",
+        if (nrow(ek)) p <- p |> add_trace(data = ek, x = ~event_date, y = ~elo_after, type = "scatter", mode = "lines",
                                                    line = list(color = PAIR_COL[k], width = 2, shape = "hv"), name = lab(ids[k]),
                                                    text = ~paste0(fmt_date(event_date), ": ", round(elo_after)), hoverinfo = "text+name")
       }
@@ -179,14 +179,14 @@ mod_h2h_server <- function(id, db, default_pair) {
                   yaxis = list(title = "Elo", gridcolor = INK$grid))
     })
 
-    output$context_plot <- plotly::renderPlotly({
+    output$context_plot <- renderPlotly({
       shiny::req(input$a, input$b)
       a <- st() |> dplyr::filter(pair_id == input$a, start_type == "Paar", !is.na(rel_place))
       b_events <- unique(st()$event_id[st()$pair_id == input$b])
       a <- a |> dplyr::mutate(ctx = ifelse(event_id %in% b_events, "B im Turnier", "B nicht im Turnier"))
       shiny::validate(shiny::need(dplyr::n_distinct(a$ctx) == 2, "Für den Vergleich fehlen Turniere mit bzw. ohne Paar B."))
       mw <- suppressWarnings(stats::wilcox.test(rel_place ~ ctx, data = a, exact = FALSE))
-      p <- plotly::plot_ly(a, x = ~ctx, y = ~I(100 * rel_place), type = "box", boxpoints = "all", jitter = 0.35, pointpos = 0,
+      p <- plot_ly(a, x = ~ctx, y = ~I(100 * rel_place), type = "box", boxpoints = "all", jitter = 0.35, pointpos = 0,
                            marker = list(color = PAIR_COL[1], size = 6, opacity = 0.6), line = list(color = INK$secondary),
                            fillcolor = "rgba(42,120,214,0.10)",
                            text = ~paste0(fmt_date(event_date), " · ", event_label, " · Platz ", place_num), hoverinfo = "text+y")

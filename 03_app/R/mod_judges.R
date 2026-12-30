@@ -30,7 +30,7 @@ mod_judges_ui <- function(id, public = FALSE) {
            "Siege im Deutschland Cup/German Masters sind normale Siege, Siege in C/B/A bei Meisterschaften Klassensiege. S1/S2/S3 = S-Klasse Erwachsene 1/2/3 (früher Hauptgruppe I/II/III). Karte anklicken → Tanzkarriere im Reiter „Personen“.")),
     if (!public) bslib::nav_panel("TAF: Vom Parkett ans Wertungspult",
       bslib::card(full_screen = TRUE, bslib::card_header("Eigene Turnierjahre der aktuellen TAF-Wertungsrichter (dunkel = Jahre in der S-Klasse)"),
-                  plotly::plotlyOutput(ns("gantt"), height = "620px")),
+                  plotlyOutput(ns("gantt"), height = "620px")),
       shiny::uiOutput(ns("exceptions")),
       bslib::card(bslib::card_header("Aktuelle TAF-Wertungsrichter als Tänzer"), DT::DTOutput(ns("dancer_table")))),
     bslib::nav_panel("Archiv: Wertungsgerichte 2000–2006",
@@ -132,17 +132,17 @@ mod_judges_server <- function(id, db, parent_session = NULL) {
     })
 
     dancers_r <- shiny::reactive(jr() |> dplyr::filter(!is.na(person_id)) |> dplyr::mutate(first_year = von, last_year = bis, n_starts = starts) |> dplyr::arrange(first_year))
-    output$gantt <- plotly::renderPlotly({
+    output$gantt <- renderPlotly({
       dancers <- dancers_r()
       shiny::validate(shiny::need(nrow(dancers) > 0, "Keine Zuordnung."))
       d <- dancers |> dplyr::arrange(first_year, last_year) |>
         dplyr::mutate(lab = paste0(voller_name, " (", kurzname, ")"), lab = factor(lab, levels = rev(unique(lab))))
-      p <- plotly::plot_ly(d, type = "bar", orientation = "h", y = ~lab, base = ~first_year - 0.45, x = ~last_year - first_year + 0.9,
+      p <- plot_ly(d, type = "bar", orientation = "h", y = ~lab, base = ~first_year - 0.45, x = ~last_year - first_year + 0.9,
                            marker = list(color = "#c9dcf5"), name = "Turnierjahre",
                            text = ~paste0("<b>", voller_name, "</b><br>", first_year, "–", last_year, " · ", n_starts, " Starts · höchste Klasse ", dplyr::coalesce(best_class, "–"),
                                           ifelse(is.na(title_txt), "", paste0("<br>", title_txt))), hoverinfo = "text", textposition = "none")
       ds <- d |> dplyr::filter(!is.na(s_von))
-      if (nrow(ds)) p <- p |> plotly::add_bars(data = ds, y = ~lab, base = ~s_von - 0.45, x = ~s_bis - s_von + 0.9, orientation = "h",
+      if (nrow(ds)) p <- p |> add_bars(data = ds, y = ~lab, base = ~s_von - 0.45, x = ~s_bis - s_von + 0.9, orientation = "h",
                                                  marker = list(color = PAL[["blue"]]), name = "S-Klasse", width = 0.5,
                                                  text = ~paste0(voller_name, ": S-Klasse ", s_von, "–", s_bis, " (", s_groups, ") · ", s_starts, " Starts"),
                                                  hoverinfo = "text", textposition = "none")

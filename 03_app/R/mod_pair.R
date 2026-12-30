@@ -45,12 +45,12 @@ mod_pair_ui <- function(id, years) {
     shiny::uiOutput(ns("kpis")),
     bslib::card(full_screen = TRUE,
       bslib::card_header(shiny::textOutput(ns("plot_title"), inline = TRUE)),
-      plotly::plotlyOutput(ns("timeline"), height = "520px"),
+      plotlyOutput(ns("timeline"), height = "520px"),
       shiny::uiOutput(ns("legend"))
     ),
     bslib::layout_columns(col_widths = c(7, 5),
       bslib::card(full_screen = TRUE, bslib::card_header("Elo-Rating im Zeitverlauf"),
-                  plotly::plotlyOutput(ns("elo"), height = "300px"),
+                  plotlyOutput(ns("elo"), height = "300px"),
                   shiny::uiOutput(ns("elo_info"))),
       bslib::card(bslib::card_header("Häufigste Gegner (gleicher Wettbewerb)"), DT::DTOutput(ns("rivals")))
     ),
@@ -63,7 +63,7 @@ mod_pair_ui <- function(id, years) {
         shiny::checkboxInput(ns("travel_abroad"), "Auslandsturniere (Flug) einbeziehen", FALSE)),
       shiny::uiOutput(ns("travel_kpis")),
       bslib::layout_columns(col_widths = c(7, 5),
-        plotly::plotlyOutput(ns("travel_years"), height = "260px"),
+        plotlyOutput(ns("travel_years"), height = "260px"),
         shiny::div(class = "df-compact", DT::DTOutput(ns("travel_far")))),
       note("Start = Ort des Vereins, für den das Paar beim jeweiligen Turnier gemeldet war (nicht der Wohnort). ",
            "Eine Fahrt je Turnierwochenende und Ort – Doppel- und Dreifachstarts zählen einmal. Fahrstrecke geschätzt: hin und zurück, Luftlinie × 1,3. ",
@@ -162,7 +162,7 @@ mod_pair_server <- function(id, db, default_pair) {
       if (input$metric == "place") "Turnierplatzierungen" else "Leistungsindex: Anteil geschlagener Paare je Start"
     })
 
-    output$timeline <- plotly::renderPlotly({
+    output$timeline <- renderPlotly({
       x <- dat() |> dplyr::filter(!is.na(event_date), !is.na(place_num))
       shiny::validate(shiny::need(nrow(x) > 0, "Keine Platzierungen für diese Auswahl."))
       x <- x |> dplyr::mutate(
@@ -175,13 +175,13 @@ mod_pair_server <- function(id, db, default_pair) {
                        ifelse(is.na(round_reached), "", paste0("<br>Runde: ", round_reached)),
                        "<br><span style='color:#898781'>Quelle: ", source_system, "</span>"))
       multi <- length(ids()) > 1
-      p <- plotly::plot_ly()
+      p <- plot_ly()
       if (!multi) {
         # vertikale Verbindung bei Mehrfachstarts am selben Tag
         md <- x |> dplyr::filter(!is.na(y)) |> dplyr::group_by(event_date) |> dplyr::filter(dplyr::n() > 1) |>
           dplyr::summarise(y0 = min(y), y1 = max(y), n = dplyr::n(), .groups = "drop")
         for (i in seq_len(nrow(md))) {
-          p <- p |> plotly::add_segments(x = md$event_date[i], xend = md$event_date[i], y = md$y0[i], yend = md$y1[i],
+          p <- p |> add_segments(x = md$event_date[i], xend = md$event_date[i], y = md$y0[i], yend = md$y1[i],
                                          line = list(color = INK$axis, dash = "dot", width = 1.5),
                                          hoverinfo = "skip", showlegend = FALSE, inherit = FALSE)
         }
@@ -195,9 +195,9 @@ mod_pair_server <- function(id, db, default_pair) {
                           line = list(color = "white", width = 1.5)),
             text = ~hover, hoverinfo = "text")
           if (is_line) args$line <- list(color = col, width = 2)
-          p <- do.call(plotly::add_trace, args)
+          p <- do.call(add_trace, args)
           if (isTRUE(input$labels)) {
-            p <- p |> plotly::add_text(data = xs, x = ~event_date, y = ~y, text = ~event_code,
+            p <- p |> add_text(data = xs, x = ~event_date, y = ~y, text = ~event_code,
                                        textposition = "top center", textfont = list(size = 10, color = INK$secondary),
                                        hoverinfo = "skip", showlegend = FALSE, inherit = FALSE)
           }
@@ -207,7 +207,7 @@ mod_pair_server <- function(id, db, default_pair) {
           md <- md |> dplyr::arrange(event_date) |>
             dplyr::mutate(gap = c(Inf, diff(as.numeric(event_date))), lvl = cumsum(gap > 45),
                           shift = ifelse(stats::ave(seq_along(lvl), lvl, FUN = seq_along) %% 2 == 0, 26, 13))
-          p <- p |> plotly::add_annotations(x = md$event_date, y = md$y0, text = paste0(md$n, "×"),
+          p <- p |> add_annotations(x = md$event_date, y = md$y0, text = paste0(md$n, "×"),
                                             showarrow = FALSE, yshift = md$shift, font = list(size = 10, color = INK$secondary))
         }
       } else {
@@ -225,7 +225,7 @@ mod_pair_server <- function(id, db, default_pair) {
                             line = list(color = "white", width = 1.2)),
               text = ~hover, hoverinfo = "text")
             if (ln) args$line <- list(color = PAIR_COL[k], width = 2, dash = unname(dashes[s]) %||% "solid")
-            p <- do.call(plotly::add_trace, args)
+            p <- do.call(add_trace, args)
           }
         }
       }
@@ -253,15 +253,15 @@ mod_pair_server <- function(id, db, default_pair) {
                                             if (c %in% c("A","B","C","D","S")) paste0(c, "-Klasse") else c)))
     })
 
-    output$elo <- plotly::renderPlotly({
+    output$elo <- renderPlotly({
       e <- db$elo |> dplyr::filter(pair_id %in% ids())
       shiny::validate(shiny::need(nrow(e) > 0, "Noch kein Elo-Verlauf (mind. ein Wettbewerb mit ≥ 2 Paaren nötig)."))
       lab <- db$pairs$pair_label[match(ids(), db$pairs$pair_id)]
-      p <- plotly::plot_ly()
+      p <- plot_ly()
       for (k in seq_along(ids())) {
         ek <- e |> dplyr::filter(pair_id == ids()[k]) |> dplyr::arrange(event_date)
         if (!nrow(ek)) next
-        p <- p |> plotly::add_trace(data = ek, x = ~event_date, y = ~elo_after, type = "scatter", mode = "lines",
+        p <- p |> add_trace(data = ek, x = ~event_date, y = ~elo_after, type = "scatter", mode = "lines",
                                     line = list(color = PAIR_COL[k], width = 2, shape = "hv"), name = lab[k],
                                     text = ~paste0(lab[k], "<br>", fmt_date(event_date), "<br>Elo ", round(elo_after)),
                                     hoverinfo = "text")
@@ -321,12 +321,12 @@ mod_pair_server <- function(id, db, default_pair) {
         kpi("Heimturniere", sum(r$km_luftlinie <= 50), "bis 50 km"),
         kpi("Vereinsort", orte[length(orte)], if (length(orte) > 1) paste("vorher", paste(rev(utils::head(orte, -1)), collapse = " · ")) else NULL))
     })
-    output$travel_years <- plotly::renderPlotly({
+    output$travel_years <- renderPlotly({
       r <- travel(); shiny::req(!is.null(r), nrow(r) > 0)
       y <- r |> dplyr::mutate(art = ifelse(ausland, "Ausland", "Inland")) |> dplyr::count(year, art, wt = km_fahrt, name = "km")
-      p <- plotly::plot_ly()
+      p <- plot_ly()
       for (a in c("Inland", "Ausland")) { d <- y[y$art == a, ]
-        if (nrow(d)) p <- p |> plotly::add_bars(data = d, x = ~year, y = ~km, name = a,
+        if (nrow(d)) p <- p |> add_bars(data = d, x = ~year, y = ~km, name = a,
           marker = list(color = if (a == "Inland") PAL[["blue"]] else "#a6c9f1"),
           hovertemplate = paste0("%{x}: %{y:,.0f} km (", a, ")<extra></extra>")) }
       plotly_base(p, barmode = "stack", xaxis = list(title = "", dtick = 2), yaxis = list(title = "km (hin + zurück, geschätzt)"),

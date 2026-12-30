@@ -27,11 +27,11 @@ mod_person_ui <- function(id, years) {
     shiny::uiOutput(ns("profile")),
     shiny::uiOutput(ns("kpis")),
     bslib::card(full_screen = TRUE, bslib::card_header("Tanzkarriere nach Partner/in"),
-                plotly::plotlyOutput(ns("timeline"), height = "500px")),
+                plotlyOutput(ns("timeline"), height = "500px")),
     bslib::layout_columns(col_widths = c(7, 5),
       bslib::card(bslib::card_header("Partnerschaften"), DT::DTOutput(ns("partners")),
                   shiny::uiOutput(ns("open_pair"))),
-      bslib::card(bslib::card_header("Starts je Saison und Partner"), plotly::plotlyOutput(ns("seasons"), height = "320px"))),
+      bslib::card(bslib::card_header("Starts je Saison und Partner"), plotlyOutput(ns("seasons"), height = "320px"))),
     bslib::card(full_screen = TRUE, bslib::card_header("Alle Starts"), DT::DTOutput(ns("table")))
   )
 }
@@ -107,21 +107,21 @@ mod_person_server <- function(id, db, parent_session = NULL) {
         kpi("Ø Leistungsindex", if (nrow(dp)) paste0(round(100 * mean(dp$rel_place, na.rm = TRUE)), " %") else "–", "geschlagene Paare"))
     })
 
-    output$timeline <- plotly::renderPlotly({
+    output$timeline <- renderPlotly({
       d <- x() |> dplyr::filter(!is.na(place_num), !is.na(event_date))
       shiny::validate(shiny::need(nrow(d) > 0, "Keine Platzierungen im gewählten Zeitraum."))
       d <- d |> dplyr::mutate(y = if (input$metric == "place") place_num else round(100 * rel_place),
         hover = paste0("<b>mit ", partner, "</b><br>", fmt_date(event_date), " · ", event_label, "<br>", event_title,
                        "<br>", age_group, " · Klasse ", dplyr::coalesce(perf_class, "–"), "<br><b>Platz ", fmt_place(place_num, field_size), "</b>"))
       cols <- pcol(unique(d$partner))
-      p <- plotly::plot_ly()
+      p <- plot_ly()
       # Hintergrundbänder je Partnerschaft
       bands <- d |> dplyr::group_by(partner) |> dplyr::summarise(x0 = min(event_date), x1 = max(event_date), .groups = "drop")
       shapes <- lapply(seq_len(nrow(bands)), function(i) list(type = "rect", xref = "x", yref = "paper", x0 = bands$x0[i], x1 = bands$x1[i],
                                                                y0 = 0, y1 = 1, fillcolor = cols[[bands$partner[i]]], opacity = 0.06, line = list(width = 0), layer = "below"))
       for (pt in intersect(partner_order(), unique(d$partner))) {
         dd <- d |> dplyr::filter(partner == pt) |> dplyr::arrange(event_date)
-        p <- p |> plotly::add_trace(data = dd, x = ~event_date, y = ~y, type = "scatter", mode = if (pt == "Jack & Jill (zugelost)") "markers" else "lines+markers",
+        p <- p |> add_trace(data = dd, x = ~event_date, y = ~y, type = "scatter", mode = if (pt == "Jack & Jill (zugelost)") "markers" else "lines+markers",
                                     name = pt, line = list(color = cols[[pt]], width = 1.5),
                                     marker = list(color = cols[[pt]], size = 9, symbol = class_symbol(dd$perf_class), line = list(color = "white", width = 1.2)),
                                     text = ~hover, hoverinfo = "text")
@@ -162,14 +162,14 @@ mod_person_server <- function(id, db, parent_session = NULL) {
       }
     })
 
-    output$seasons <- plotly::renderPlotly({
+    output$seasons <- renderPlotly({
       d <- x() |> dplyr::count(year, partner)
       shiny::validate(shiny::need(nrow(d) > 0, "Keine Starts."))
       cols <- pcol(unique(d$partner))
-      p <- plotly::plot_ly()
+      p <- plot_ly()
       for (pt in intersect(partner_order(), unique(d$partner))) {
         dd <- d |> dplyr::filter(partner == pt)
-        p <- p |> plotly::add_bars(data = dd, x = ~year, y = ~n, name = pt, marker = list(color = cols[[pt]]),
+        p <- p |> add_bars(data = dd, x = ~year, y = ~n, name = pt, marker = list(color = cols[[pt]]),
                                    hovertemplate = paste0("%{x} · mit ", pt, ": %{y} Starts<extra></extra>"))
       }
       plotly_base(p, barmode = "stack", bargap = 0.2, xaxis = list(title = "", dtick = 1), yaxis = list(title = "Starts", gridcolor = INK$grid),

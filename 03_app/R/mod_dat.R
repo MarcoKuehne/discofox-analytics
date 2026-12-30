@@ -36,8 +36,8 @@ mod_dat_ui <- function(id) {
       bslib::nav_panel("Überblick",
         shiny::uiOutput(ns("kpis")),
         bslib::layout_columns(col_widths = c(7, 5),
-          bslib::card(full_screen = TRUE, bslib::card_header("Discofox-Starts im DAT je Jahr und Startklasse"), plotly::plotlyOutput(ns("years"), height = "330px")),
-          bslib::card(bslib::card_header("Austragungsorte"), plotly::plotlyOutput(ns("cities"), height = "330px"))),
+          bslib::card(full_screen = TRUE, bslib::card_header("Discofox-Starts im DAT je Jahr und Startklasse"), plotlyOutput(ns("years"), height = "330px")),
+          bslib::card(bslib::card_header("Austragungsorte"), plotlyOutput(ns("cities"), height = "330px"))),
         bslib::card(bslib::card_header("Turniere mit Discofox"), DT::DTOutput(ns("events")))),
       bslib::nav_panel("Klassen & Turnierordnung",
         bslib::layout_columns(col_widths = c(6, 6),
@@ -50,8 +50,8 @@ mod_dat_ui <- function(id) {
         note("Tänzerinnen und Tänzer, die in beiden Verbänden starten. Abgleich über dieselben Namensschlüssel wie in der übrigen App (inkl. Namensänderungen)."),
         shiny::uiOutput(ns("both_kpis")),
         bslib::layout_columns(col_widths = c(5, 7),
-          bslib::card(bslib::card_header("Doppelstarter je Jahr"), plotly::plotlyOutput(ns("both_year"), height = "320px")),
-          bslib::card(bslib::card_header("Höchste Klasse: TAF vs. DAT"), plotly::plotlyOutput(ns("both_cls"), height = "320px"))),
+          bslib::card(bslib::card_header("Doppelstarter je Jahr"), plotlyOutput(ns("both_year"), height = "320px")),
+          bslib::card(bslib::card_header("Höchste Klasse: TAF vs. DAT"), plotlyOutput(ns("both_cls"), height = "320px"))),
         bslib::card(bslib::card_header("Personen in TAF/IDO und DAT"), DT::DTOutput(ns("both_table")))),
       bslib::nav_panel("DAT-Meister",
         note("Siege in DAT-Meisterschaften. Als DAT-Meistertitel zählt nur die Deutsche DAT-Meisterschaft; Landesmeisterschaften sind getrennt ausgewiesen (wie Gebietsmeister bei der TAF). Titelbezeichnung laut DAT-TO z. B. „Deutscher Meister 2025 DAT SL M-Reihe“."),
@@ -79,20 +79,20 @@ mod_dat_server <- function(id, db) {
         kpi("Personen", dplyr::n_distinct(persons_d$pid), paste0(dplyr::n_distinct(persons_d$pid[persons_d$in_taf]), " auch TAF/IDO")),
         kpi("Meisterschaften", dplyr::n_distinct(d$event[d$title_event]), paste0("Deutsche DAT-Meisterschaften · ", dplyr::n_distinct(d$event[d$regional_title]), " Landesmeisterschaften")))
     })
-    output$years <- plotly::renderPlotly({
+    output$years <- renderPlotly({
       x <- d |> dplyr::count(year, level)
-      p <- plotly::plot_ly()
+      p <- plot_ly()
       for (l in intersect(names(DAT_LEVEL_COL), unique(x$level))) {
         xl <- x |> dplyr::filter(level == l)
-        p <- p |> plotly::add_bars(data = xl, x = ~year, y = ~n, name = l, marker = list(color = DAT_LEVEL_COL[[l]]),
+        p <- p |> add_bars(data = xl, x = ~year, y = ~n, name = l, marker = list(color = DAT_LEVEL_COL[[l]]),
                                    hovertemplate = paste0("%{x} · ", l, ": %{y} Starts<extra></extra>"))
       }
       plotly_base(p, barmode = "stack", bargap = 0.15, xaxis = list(title = "", dtick = 1), yaxis = list(title = "Starts", gridcolor = INK$grid),
                   legend = list(orientation = "h", y = -0.2))
     })
-    output$cities <- plotly::renderPlotly({
+    output$cities <- renderPlotly({
       x <- d |> dplyr::distinct(event, city) |> dplyr::count(city, sort = TRUE) |> utils::head(12)
-      p <- plotly::plot_ly(x, y = ~stats::reorder(city, n), x = ~n, type = "bar", orientation = "h", marker = list(color = PAL[["blue"]]),
+      p <- plot_ly(x, y = ~stats::reorder(city, n), x = ~n, type = "bar", orientation = "h", marker = list(color = PAL[["blue"]]),
                            text = ~n, textposition = "outside", cliponaxis = FALSE, hovertemplate = "%{y}: %{x} Turniere<extra></extra>")
       plotly_base(p, xaxis = list(title = "Turniere", gridcolor = INK$grid), yaxis = list(title = ""), margin = list(l = 140, r = 30))
     })
@@ -157,27 +157,27 @@ mod_dat_server <- function(id, db) {
         kpi("davon TAF S-Klasse", sum(both$taf_best %in% "S"), ""),
         kpi("davon DAT SupaLeague", sum(grepl("SupaLeague", both$dat_best)), ""))
     })
-    output$both_year <- plotly::renderPlotly({
+    output$both_year <- renderPlotly({
       x <- persons_d |> dplyr::distinct(year, pid, in_taf) |> dplyr::count(year, in_taf)
-      p <- plotly::plot_ly()
+      p <- plot_ly()
       for (k in c(TRUE, FALSE)) {
         xk <- x |> dplyr::filter(in_taf == k)
-        p <- p |> plotly::add_bars(data = xk, x = ~year, y = ~n, name = if (k) "auch TAF/IDO" else "nur DAT",
+        p <- p |> add_bars(data = xk, x = ~year, y = ~n, name = if (k) "auch TAF/IDO" else "nur DAT",
                                    marker = list(color = if (k) PAL[["blue"]] else "#c9dcf5"),
                                    hovertemplate = paste0("%{x}: %{y} Personen<extra>", if (k) "auch TAF/IDO" else "nur DAT", "</extra>"))
       }
       plotly_base(p, barmode = "stack", xaxis = list(title = "", dtick = 1), yaxis = list(title = "Personen", gridcolor = INK$grid),
                   legend = list(orientation = "h", y = -0.2))
     })
-    output$both_cls <- plotly::renderPlotly({
+    output$both_cls <- renderPlotly({
       x <- both_r() |> dplyr::mutate(t = dplyr::coalesce(taf_best, "ohne Klasse"), dl = sub(" .*$", "", dplyr::coalesce(dat_best, "ohne Startklasse"))) |>
         dplyr::count(t, dl)
       x$t <- factor(x$t, levels = c("ohne Klasse", "D", "C", "B", "A", "S"))
-      p <- plotly::plot_ly()
+      p <- plot_ly()
       for (l in intersect(c("HobbyLeague", "Rising", "SupaLeague", "ohne"), unique(x$dl))) {
         xl <- x |> dplyr::filter(dl == l)
         lab <- c(HobbyLeague = "HobbyLeague", Rising = "Rising Star", SupaLeague = "SupaLeague", ohne = "ohne Startklasse")[[l]]
-        p <- p |> plotly::add_bars(data = xl, x = ~t, y = ~n, name = paste("DAT:", lab), marker = list(color = DAT_LEVEL_COL[[lab]]),
+        p <- p |> add_bars(data = xl, x = ~t, y = ~n, name = paste("DAT:", lab), marker = list(color = DAT_LEVEL_COL[[lab]]),
                                    hovertemplate = paste0("TAF %{x} · DAT ", lab, ": %{y}<extra></extra>"))
       }
       plotly_base(p, barmode = "stack", xaxis = list(title = "höchste TAF-Klasse"), yaxis = list(title = "Personen", gridcolor = INK$grid),

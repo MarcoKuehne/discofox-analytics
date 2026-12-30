@@ -55,10 +55,10 @@ mod_hof_ui <- function(id, years) {
         bslib::navset_card_tab(full_screen = TRUE,
           title = "Ranking Gebietsmeister",
           bslib::nav_panel("Top 15 (Grafik)",
-            plotly::plotlyOutput(ns("g_top"), height = "520px"),
+            plotlyOutput(ns("g_top"), height = "520px"),
             note("Balken = Titel je Paar, Farbe = Gebiet. Mauszeiger auf einen Balken zeigt die Jahre.")),
           bslib::nav_panel("Alle Paare (Tabelle)", shiny::div(class = "df-compact", DT::DTOutput(ns("g_rank")))),
-          bslib::nav_panel("Titel je Gebiet & Altersgruppe", plotly::plotlyOutput(ns("g_plot"), height = "380px"))),
+          bslib::nav_panel("Titel je Gebiet & Altersgruppe", plotlyOutput(ns("g_plot"), height = "380px"))),
         bslib::card(bslib::card_header("Ehrentafel Gebietsmeister (alle Titel einzeln)"), shiny::div(class = "df-compact", DT::DTOutput(ns("g_roll"))))
       )),
     bslib::nav_panel("IDO – WM / EM / World Cup",
@@ -75,7 +75,7 @@ mod_hof_ui <- function(id, years) {
           shiny::checkboxInput(ns("i_jj"), "Jack & Jill (Solo) einbeziehen", FALSE),
           note("Quelle: IDO Results Archive (2007–) + discofox.de-Archiv (EM 2001, WM 2005). 2020, 2021 und 2023 fanden laut Archiv keine Discofox-WM/EM statt bzw. sind nicht gelistet.")),
         bslib::layout_columns(col_widths = c(6, 6),
-          bslib::card(full_screen = TRUE, bslib::card_header("Medaillenspiegel nach Nation"), plotly::plotlyOutput(ns("i_medal_plot"), height = "360px")),
+          bslib::card(full_screen = TRUE, bslib::card_header("Medaillenspiegel nach Nation"), plotlyOutput(ns("i_medal_plot"), height = "360px")),
           bslib::card(bslib::card_header("Nationenwertung"), DT::DTOutput(ns("i_nations")))),
         bslib::card(bslib::card_header("Paare mit IDO-Medaillen"), DT::DTOutput(ns("i_pairs"))),
         bslib::card(bslib::card_header("Ehrentafel IDO-Sieger"), DT::DTOutput(ns("i_roll")))
@@ -115,7 +115,8 @@ mod_hof_server <- function(id, db) {
       if (input$rl_who == "person") {
         pp <- db$pairs |> dplyr::select(pair_id, person_1_id, person_2_id)
         x <- x |> dplyr::left_join(pp, by = "pair_id") |>
-          tidyr::pivot_longer(c(person_1_id, person_2_id), names_to = "slot", values_to = "person_id") |>
+          (\(z) dplyr::bind_rows(dplyr::mutate(z, person_id = person_1_id), dplyr::mutate(z, person_id = person_2_id)))() |>
+          dplyr::select(-person_1_id, -person_2_id) |>
           dplyr::left_join(db$persons |> dplyr::select(person_id, name, active), by = "person_id") |>
           dplyr::group_by(person_id, name) |>
           dplyr::summarise(Punkte = sum(points), Jahre = dplyr::n_distinct(year), Turniere = sum(n_turniere),
@@ -226,7 +227,7 @@ mod_hof_server <- function(id, db) {
       })
       do.call(bslib::layout_column_wrap, c(list(width = "240px", fill = FALSE, class = "mb-3"), Filter(Negate(is.null), tiles)))
     })
-    output$g_top <- plotly::renderPlotly({
+    output$g_top <- renderPlotly({
       r <- reg()
       shiny::validate(shiny::need(nrow(r) > 0, "Keine Titel in der Auswahl."))
       tot <- r |> dplyr::count(pair_label, name = "tot") |> dplyr::arrange(dplyr::desc(tot), pair_label) |> utils::head(15)
@@ -234,30 +235,30 @@ mod_hof_server <- function(id, db) {
       x <- r |> dplyr::filter(pair_label %in% tot$pair_label) |> dplyr::count(pair_label, title_region) |>
         dplyr::left_join(yrs, by = "pair_label")
       lv <- rev(tot$pair_label)
-      p <- plotly::plot_ly()
+      p <- plot_ly()
       for (g in intersect(names(REG_COL), unique(x$title_region))) {
         xg <- x |> dplyr::filter(title_region == g)
-        p <- p |> plotly::add_bars(data = xg, y = ~factor(pair_label, levels = lv), x = ~n, orientation = "h",
+        p <- p |> add_bars(data = xg, y = ~factor(pair_label, levels = lv), x = ~n, orientation = "h",
                                    name = REG_NAME[[g]], marker = list(color = REG_COL[[g]], line = list(color = INK$surface, width = 2)),
                                    customdata = ~jahre,
                                    hovertemplate = paste0("%{y}<br>", REG_NAME[[g]], ": %{x} Titel<br>Jahre gesamt: %{customdata}<extra></extra>"))
       }
-      p <- p |> plotly::add_annotations(data = tot, x = ~tot, y = ~pair_label, text = ~tot, xanchor = "left", xshift = 6,
+      p <- p |> add_annotations(data = tot, x = ~tot, y = ~pair_label, text = ~tot, xanchor = "left", xshift = 6,
                                         showarrow = FALSE, font = list(color = INK$secondary, size = 12))
       plotly_base(p, barmode = "stack", bargap = 0.35,
                   xaxis = list(title = "Titel", gridcolor = INK$grid, dtick = 2, range = c(0, max(tot$tot) * 1.12)),
                   yaxis = list(title = "", automargin = TRUE, categoryorder = "array", categoryarray = lv),
                   legend = list(orientation = "h", y = 1.08, x = 0, traceorder = "normal"), margin = list(l = 10, r = 20, t = 30, b = 40))
     })
-    output$g_plot <- plotly::renderPlotly({
+    output$g_plot <- renderPlotly({
       r <- reg() |> dplyr::count(title_region, age_group) |>
         dplyr::mutate(title_region = factor(title_region, levels = c("Nord", "Ost", "West", "Süd")))
       shiny::validate(shiny::need(nrow(r) > 0, "Keine Titel in der Auswahl."))
       cols <- c("Adult 1" = PAL[["blue"]], "Adult 2" = PAL[["orange"]], "Adult 3" = PAL[["aqua"]])
-      p <- plotly::plot_ly()
+      p <- plot_ly()
       for (a in intersect(names(cols), unique(r$age_group))) {
         ra <- r |> dplyr::filter(age_group == a)
-        p <- p |> plotly::add_bars(data = ra, x = ~title_region, y = ~n, name = a, marker = list(color = cols[[a]]),
+        p <- p |> add_bars(data = ra, x = ~title_region, y = ~n, name = a, marker = list(color = cols[[a]]),
                                    hovertemplate = paste0("%{x} · ", a, ": %{y}<extra></extra>"))
       }
       plotly_base(p, barmode = "stack", xaxis = list(title = ""), yaxis = list(title = "Titel", gridcolor = INK$grid),
@@ -294,14 +295,14 @@ mod_hof_server <- function(id, db) {
                          Finale = sum(place_num <= 6, na.rm = TRUE), Paare = dplyr::n_distinct(pair_id), .groups = "drop") |>
         dplyr::arrange(dplyr::desc(Gold), dplyr::desc(Silber), dplyr::desc(Bronze), dplyr::desc(Starts))
     })
-    output$i_medal_plot <- plotly::renderPlotly({
+    output$i_medal_plot <- renderPlotly({
       m <- medals() |> dplyr::filter(Gold + Silber + Bronze > 0) |> utils::head(12)
       shiny::validate(shiny::need(nrow(m) > 0, "Keine Medaillen in der Auswahl."))
       m$Nation <- factor(m$Nation, levels = rev(m$Nation))
-      p <- plotly::plot_ly(m, y = ~Nation, x = ~Gold, type = "bar", orientation = "h", name = "Gold",
+      p <- plot_ly(m, y = ~Nation, x = ~Gold, type = "bar", orientation = "h", name = "Gold",
                            marker = list(color = "#d4a017"), hovertemplate = "%{y}: %{x} Gold<extra></extra>") |>
-        plotly::add_bars(x = ~Silber, name = "Silber", marker = list(color = "#9aa0a6"), hovertemplate = "%{y}: %{x} Silber<extra></extra>") |>
-        plotly::add_bars(x = ~Bronze, name = "Bronze", marker = list(color = "#b0703c"), hovertemplate = "%{y}: %{x} Bronze<extra></extra>")
+        add_bars(x = ~Silber, name = "Silber", marker = list(color = "#9aa0a6"), hovertemplate = "%{y}: %{x} Silber<extra></extra>") |>
+        add_bars(x = ~Bronze, name = "Bronze", marker = list(color = "#b0703c"), hovertemplate = "%{y}: %{x} Bronze<extra></extra>")
       plotly_base(p, barmode = "stack", xaxis = list(title = "Medaillen", gridcolor = INK$grid), yaxis = list(title = ""),
                   legend = list(orientation = "h", y = -0.15), margin = list(l = 120))
     })
