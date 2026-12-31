@@ -148,3 +148,8 @@ details.df-more[open] > summary { margin-bottom:.4rem; }
   table.df-htab td, table.df-htab th { min-width:0 !important; }
   .df-sys-grid { gap:.6rem; }
 }
+
+/* Such-Listen (Aufstiege, Pausen): Suchfeld + Scrollkasten mit fester Kopfzeile */
+.df-such-feld { margin-bottom:.4rem; }
+.df-scroll { overflow-y:auto; overflow-x:auto; border:1px solid #eceae4; border-radius:.4rem; padding:0 .3rem; }
+.df-scroll table thead th { position:sticky; top:0; background:#fcfcfb; z-index:1; }

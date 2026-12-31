@@ -196,6 +196,16 @@ sichtung_liste <- function(db, heute = Sys.Date()) {
        raus = p[p$jahr == saison - 3L, ] |> dplyr::arrange(dplyr::desc(match(perf_class, c("D", "C", "B", "A", "S"))), dplyr::desc(last)))
 }
 
+# Lange Listen auf der Startseite (reines HTML, funktioniert auch auf der statischen Startseite):
+#   such_bereich() = Suchfeld, das alle Tabellenzeilen darunter filtert; scroll_box() = Kasten mit eigenem Scrollbalken
+such_bereich <- function(..., platzhalter = "Paar suchen …") {
+  js <- paste0("var q=this.value.toLowerCase();this.closest('.df-such').querySelectorAll('tbody tr').forEach(",
+               "function(r){r.style.display=r.textContent.toLowerCase().indexOf(q)>=0?'':'none'});")
+  shiny::div(class = "df-such",
+    shiny::tags$input(type = "search", class = "form-control form-control-sm df-such-feld", placeholder = platzhalter, oninput = js), ...)
+}
+scroll_box <- function(..., hoehe = "17.5rem") shiny::div(class = "df-scroll", style = paste0("max-height:", hoehe, ";"), ...)
+
 # Lang → breit (Ersatz für tidyr::pivot_wider; Spalten in Reihenfolge des Auftretens bzw. der Faktorstufen)
 pivot_wide <- function(df, id, names_from, values_from, fill = NA) {
   df <- as.data.frame(df, stringsAsFactors = FALSE)

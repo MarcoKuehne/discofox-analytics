@@ -103,7 +103,8 @@ mod_overview_server <- function(id, db, parent_session = NULL) {
       if (!NROW(a)) return(shiny::p(class = "df-muted", "Keine Ranglistendaten."))
       kurz <- function(ag, k) paste0(c("Adult 1" = "Erw.", "Adult 2" = "Erw. 2", "Adult 3" = "Erw. 3")[ag], " ", k)
       auf <- a |> dplyr::filter(status != "offen", aktiv %in% TRUE)
-      bald <- a |> dplyr::filter(status == "offen", aktiv) |> utils::head(10)
+      offen <- a |> dplyr::filter(status == "offen", aktiv) |> dplyr::arrange(dplyr::desc(fortschritt))
+      bald <- utils::head(offen, 10)
       stand <- format(max(a$stand, na.rm = TRUE), "%d.%m.%Y")
       tab <- data.frame(Paar = bald$paar, Klasse = paste0(kurz(bald$age_group, bald$klasse), " → ", bald$nach_klasse),
                         Stand = paste0(round(100 * bald$fortschritt), " %"), `Es fehlen` = sub(" \\(oder .*\\)$", "", bald$fehlt), check.names = FALSE)
@@ -114,7 +115,7 @@ mod_overview_server <- function(id, db, parent_session = NULL) {
                               paste0(nrow(auf), " Aufstieg", if (nrow(auf) > 1) "e", " seit der letzten Rangliste")),
           shiny::tags$ul(class = "small mb-0", lapply(seq_len(nrow(auf)), function(i)
             shiny::tags$li(auf$paar[i], shiny::span(class = "text-muted", paste0(" · ", kurz(auf$age_group[i], auf$klasse[i]), " → ", auf$nach_klasse[i])))))),
-        shiny::div(class = "small text-muted mb-1", "Knapp davor – aktive Paare, die dem Aufstieg am nächsten sind:"),
+        shiny::div(class = "small text-muted mb-1", paste0("Die 10 Paare, die dem Aufstieg am nächsten sind (von ", nrow(offen), " aktiven Paaren mit offenem Aufstieg):")),
         html_table(tab, cells = list(Paar = links), wrap = c("Paar", "Es fehlen")),
         shiny::tags$details(class = "df-more", shiny::tags$summary("Wie wird gerechnet?"),
           note("Regel (Reglement F.2.8.15): ", shiny::tags$b("5 Platzierungen + 150 Punkte"), " oder ", shiny::tags$b("400 Punkte"),
@@ -125,9 +126,8 @@ mod_overview_server <- function(id, db, parent_session = NULL) {
     output$sichtung <- shiny::renderUI({
       z <- sichtung_liste(db)
       kurz <- function(ag, k) paste0(c("Adult 1" = "Erw.", "Adult 2" = "Erw. 2", "Adult 3" = "Erw. 3")[ag] %|na|% "", " ", k)
-      liste <- function(d, n = 8) {
+      liste <- function(d) {
         if (!nrow(d)) return(shiny::div(class = "small text-muted", "– keine –"))
-        d <- utils::head(d, n)
         tab <- data.frame(Paar = d$pair_label, Klasse = trimws(kurz(d$age_group, d$perf_class)), `zuletzt` = format(d$last, "%m/%Y"), check.names = FALSE)
         links <- lapply(seq_len(nrow(d)), function(i) shiny::tagList(pair_link(d$pair_id[i], d$pair_label[i]),
                                                                        if (isTRUE(d$gemeldet[i])) shiny::span(class = "df-chip", title = "für ein kommendes Turnier gemeldet", "gemeldet")))
@@ -135,10 +135,12 @@ mod_overview_server <- function(id, db, parent_session = NULL) {
       }
       shiny::tagList(
         shiny::div(class = "small text-muted mb-1", "Wer zwei volle Saisons (Kalenderjahre) kein TAF-Turnier tanzt, verliert Startklasse und Punkte und muss neu in die Sichtung (Reglement F.2.8.10)."),
-        shiny::h6(class = "mt-2 mb-1", paste0("Müssen ", z$saison, " tanzen (zuletzt ", z$saison - 2, ") · ", nrow(z$gefahr), " Paare")),
-        liste(z$gefahr),
-        shiny::h6(class = "mt-3 mb-1", paste0("Seit 1.1.", z$saison, " raus (zuletzt ", z$saison - 3, ") · ", nrow(z$raus), " Paare")),
-        liste(z$raus, 5),
+        such_bereich(
+          shiny::h6(class = "mt-2 mb-1", paste0("Müssen ", z$saison, " tanzen (zuletzt ", z$saison - 2, ") · ", nrow(z$gefahr), " Paare")),
+          scroll_box(liste(z$gefahr)),
+          shiny::h6(class = "mt-3 mb-1", paste0("Abschied von der Fläche – zuletzt ", z$saison - 3, " getanzt · ", nrow(z$raus), " Paare")),
+          shiny::div(class = "small text-muted mb-1", paste0("Seit 1.1.", z$saison, " ohne Startklasse. Danke fürs Tanzen!")),
+          scroll_box(liste(z$raus))),
         shiny::div(class = "small text-muted mt-1", "Nur Paare in Leistungsklassen, die nicht mit neuem Partner weitertanzen. Hochrechnung aus den Ergebnislisten, nicht amtlich."))
     })
     # Klickbarer Paarname -> Paaranalyse
