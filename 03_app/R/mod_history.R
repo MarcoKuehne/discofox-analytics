@@ -29,13 +29,24 @@ HISTORY_EVENTS <- tibble::tribble(
   "2026", "Reglement", "Startklassen C/B/A/S + Kür; Altersklassen Kinder ≤12, Junioren 1 (13–14), Junioren 2 (15–16), Erwachsene 1 ab 17, Erwachsene 2 ab 31, Senioren ab 50; Vierteilung N/O/W/S (B.9.1)", "https://taf-germany.de/offizielles/taf-regeln/"
 )
 
-RESSORT <- tibble::tribble(
-  ~von, ~bis, ~name, ~match,
-  "1996", "2002", "Franz Jansen", "franz jansen",
-  "2002", "2014", "Harry Hagen", "harry hagen",
-  "2014", "?", "Frank Becker", "frank becker",
-  "?", "heute", "José-Fco. Esquinas-Gómez", "esquinas"
-)
+# Porträts: nur Belegtes (TAF-Chronik, Ergebnislisten, discofox.de); Lücken sind benannt
+RESSORT <- list(
+  list(zeit = "1996–2002", name = "Franz Jansen", rolle = "Der erste Ressortleiter",
+       text = c("Franz Jansen übernimmt 1996 als Erster das Ressort Discofox. Der Turniersport ist da noch jung: Die erste Deutsche Meisterschaft liegt drei Jahre zurück, 1997 tanzen dort rund 15 Paare.",
+                "In seine Amtszeit fällt der Aufbau. 1998 gehen bei der Norddeutschen Meisterschaft 58 Paare an den Start, 2000 gibt es drei Klassen: Rising Star, Hauptklasse und Starklasse."),
+       tanz = "Eigene Turnierstarts sind in den Ergebnislisten ab 1998 nicht erfasst."),
+  list(zeit = "2002–2014", name = "Harry Hagen", rolle = "Leistungsklassen und eine Weltmeisterschaft im eigenen Land",
+       text = c("Harry Hagen leitet das Ressort zwölf Jahre lang. Zu Beginn seiner Amtszeit, 2002, lösen die Leistungsklassen D, C, B, A und S die alten Namen ab.",
+                "2005 richtet seine Tanzschule die IDO-Weltmeisterschaft im Forum am Schlosspark in Ludwigsburg aus. Weltmeister werden Mario Spindler und Stefanie Langer."),
+       tanz = "Eigene Turnierstarts sind in den Ergebnislisten ab 1998 nicht erfasst."),
+  list(zeit = "ab 2014", name = "Frank Becker", rolle = "Vom Rising Star in die S-Klasse und ins Amt",
+       text = c("Frank Becker kennt den Turniersport von der Fläche. Mit Kerstin Becker beginnt er 2000 bei den Rising Stars und tanzt ab 2002 in der S-Klasse.",
+                "Nach langjähriger Assistenz übernimmt er 2014 die Ressortleitung. 2019 erhält er den TAF AWARD."),
+       tanz = "Als Tänzer: 2000–2005 mit Kerstin Becker, unter anderem 2002 Sieger der A-Klasse bei der Westdeutschen Meisterschaft und 2004 Dritte der S-Klasse beim Deutschland Cup."),
+  list(zeit = "heute", name = "José-Fco. Esquinas-Gómez", rolle = "Ressortleiter und Ausbilder der Wertungsrichter",
+       text = c("José-Fco. Esquinas-Gómez leitet heute das Ressort Discofox und verantwortet die Aus- und Fortbildung der Wertungsrichter. Wann er das Amt übernommen hat, ist nicht belegt.",
+                "2019 wird er zusammen mit Frank Becker mit dem TAF AWARD geehrt."),
+       tanz = "Als Tänzer: ab 1998 mit Petra Esquinas-Gómez, 1999 Sieger der Süddeutschen Meisterschaft unter 31 Paaren und 2002 Dritte der A-Klasse bei der Deutschen Meisterschaft in Kassel."))
 
 GEBIETE <- tibble::tribble(
   ~Gebiet, ~`Bundesländer (Reglement 2026, B.9.1)`, ~Meisterschaft,
@@ -66,8 +77,11 @@ mod_history_ui <- function(id) {
         bslib::card(full_screen = TRUE, bslib::card_header("Teilnehmer je Turnier und Jahr"), plotlyOutput(ns("tf_plot"), height = "420px")),
         bslib::card(bslib::card_header("Werte"), DTOutput(ns("tf_table"))))),
     bslib::nav_panel("Ressortleiter Discofox",
-      note("Ressortleiter laut TAF-Chronik. Darunter ihre eigene Turnierlaufbahn, soweit in der Datenbank (ab 2000)."),
-      DTOutput(ns("ressort")), shiny::h6(class = "mt-3", "Eigene Starts der Ressortleiter"), DTOutput(ns("ressort_starts"))),
+      note("Wer den Discofox in der TAF geprägt hat. Amtszeiten laut ", shiny::tags$a(href = "https://taf-germany.de/infos/taf-history/", target = "_blank", "TAF-Chronik"),
+           ", Turnierlaufbahn aus den Ergebnislisten. Ergänzungen sind willkommen."),
+      shiny::div(class = "df-portraits", lapply(RESSORT, function(r) shiny::div(class = "df-portrait",
+        shiny::div(class = "df-portrait-zeit", r$zeit), shiny::h5(r$name), shiny::div(class = "df-portrait-rolle", r$rolle),
+        lapply(r$text, shiny::p), shiny::p(class = "df-portrait-tanz", shiny::icon("shoe-prints"), " ", r$tanz))))),
     bslib::nav_panel("Klassen & Altersgruppen im Wandel",
       note("Live aus den Ergebnislisten: Welche Bezeichnungen tauchen in welchen Jahren auf? So wird sichtbar, wann Klassen- und Altersgruppensysteme wechselten."),
       bslib::layout_columns(col_widths = c(6, 6),
@@ -136,22 +150,6 @@ mod_history_server <- function(id, db) {
     })
     output$timeline <- renderDT(HISTORY_EVENTS |> dplyr::mutate(Beleg = link(Beleg)) |>
       datatable(rownames = FALSE, escape = FALSE, options = list(pageLength = 25, dom = "ft", scrollX = TRUE, language = DT_DE)))
-
-    output$ressort <- renderDT({
-      s <- db$starts
-      RESSORT |> dplyr::rowwise() |>
-        dplyr::mutate(hit = list(s[grepl(match, tolower(s$pair_label)), ]),
-                      `Starts (DB)` = nrow(hit), `aktiv als Tänzer` = if (nrow(hit)) paste0(min(hit$year), "–", max(hit$year)) else "–",
-                      `beste Platzierung` = if (nrow(hit)) paste0(min(hit$place_num, na.rm = TRUE), ". (", hit$event_label[which.min(hit$place_num)], " ", hit$year[which.min(hit$place_num)], ")") else "–") |>
-        dplyr::ungroup() |> dplyr::transmute(von, bis, Ressortleiter = name, `aktiv als Tänzer`, `Starts (DB)`, `beste Platzierung`) |>
-        datatable(rownames = FALSE, options = list(dom = "t", scrollX = TRUE))
-    })
-    output$ressort_starts <- renderDT({
-      pat <- paste(RESSORT$match, collapse = "|")
-      db$starts |> dplyr::filter(grepl(pat, tolower(pair_label))) |> dplyr::arrange(event_date) |>
-        dplyr::transmute(Datum = event_date, Paar = pair_label, Turnier = event_label, Veranstaltung = event_title, Klasse = class_raw,
-                         Platz = place_num, Feld = field_size) |> dt_de(pageLength = 10)
-    })
 
     obs_plot <- function(col) {
       x <- db$starts |> dplyr::filter(federation %in% c("TAF", "offen/andere"), start_type == "Paar", !is.na(.data[[col]])) |>

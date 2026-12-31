@@ -103,6 +103,7 @@
     }
     render();
   }
+  window.dfTabelle = draw;   // auch ohne Shiny nutzbar (fertige Reiter der Website)
   if (window.Shiny) {
     var b = new Shiny.OutputBinding();
     $.extend(b, {

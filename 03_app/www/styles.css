@@ -153,3 +153,12 @@ details.df-more[open] > summary { margin-bottom:.4rem; }
 .df-such-feld { margin-bottom:.4rem; }
 .df-scroll { overflow-y:auto; overflow-x:auto; border:1px solid #eceae4; border-radius:.4rem; padding:0 .3rem; }
 .df-scroll table thead th { position:sticky; top:0; background:#fcfcfb; z-index:1; }
+
+/* Geschichte: Porträts der Ressortleiter */
+.df-portraits { display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:.8rem; }
+.df-portrait { background:#fff; border:1px solid rgba(11,11,11,.1); border-top:3px solid #2a78d6; border-radius:.6rem; padding:.9rem 1.05rem; }
+.df-portrait h5 { margin:.1rem 0; }
+.df-portrait-zeit { font-size:.8rem; font-weight:600; color:#2a78d6; }
+.df-portrait-rolle { font-size:.9rem; color:#52514e; margin-bottom:.6rem; }
+.df-portrait p { font-size:.93rem; margin-bottom:.55rem; }
+.df-portrait-tanz { color:#52514e; border-top:1px solid #efeee8; padding-top:.5rem; }

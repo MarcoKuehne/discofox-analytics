@@ -154,6 +154,7 @@ mod_hof_server <- function(id, db) {
 
     # ---- Mehrfachstarts (mehrere Wettbewerbe am selben Turniertag) ----
     multi <- shiny::reactive(db$starts |> dplyr::filter(start_type == "Paar", grepl("^PAIR_", pair_id), !level %in% c("Hobby/Breitensport", "Spaßturnier")) |>
+      (\(z) { k <- paste(z$pair_id, z$event_date); z[k %in% k[duplicated(k)], ] })() |>   # nur Tage mit mehreren Starts: spart ~90 % der Rechenzeit
       dplyr::group_by(pair_id, pair_label, event_date, event_title) |>
       dplyr::summarise(k = dplyr::n_distinct(paste(age_group, perf_class)),
                        was = paste(sort(unique(paste(sub("Adult ", "Erw. ", age_group), dplyr::coalesce(perf_class, "")))), collapse = " + "), .groups = "drop"))

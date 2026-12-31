@@ -6,7 +6,7 @@
 #     1. erzeugt die ÖFFENTLICHE Datenbank web/discofox_db.rds aus 02_datenbank/discofox_db.rds
 #        (nur Tabellen/Spalten, die die App braucht; ohne interne Zuordnungen) – kommt ins Repository
 #     2. baut eine App-Kopie in _build/shinylive_app/ und exportiert sie nach _site/app/
-#     3. erzeugt die schnelle Startseite _site/index.html (51_startseite.R) und startet einen lokalen Testserver
+#     3. erzeugt Startseite, fertige Reiter und Paarseiten (51_startseite.R; lokal nur 40 Paare) und startet einen lokalen Testserver
 # Auf GitHub (Actions, nach jedem Push): nur Schritt 2 – mit der eingecheckten web/discofox_db.rds.
 #
 # Die lokale Datenbank bleibt vollständig; nur web/discofox_db.rds ist öffentlich herunterladbar.
@@ -73,7 +73,7 @@ if (!file.exists(WEB_DB)) stop(WEB_DB, " fehlt – bitte lokal dieses Skript ein
 # ---- 2. App-Kopie und Export -------------------------------------------------------
 if (dir.exists(BUILD)) unlink(BUILD, recursive = TRUE)    # nur unser eigener Build-Ordner
 dir.create(BUILD, recursive = TRUE)
-file.copy(list.files("03_app", full.names = TRUE), BUILD, recursive = TRUE)
+file.copy(setdiff(list.files("03_app", full.names = TRUE), "03_app/start"), BUILD, recursive = TRUE)   # start/ gehört nur zur Startseite
 dir.create(file.path(BUILD, "data"))
 file.copy(WEB_DB, file.path(BUILD, "data", "discofox_db.rds"))
 
@@ -84,6 +84,7 @@ ok <- tryCatch({ shinylive::export(BUILD, SITE, subdir = "app", wasm_packages = 
                  "\n→ Die öffentliche Datenbank ist trotzdem aktuell; GitHub baut die Website nach dem Push selbst."); FALSE })
 if (ok) {
   source(file.path("04_skripte", "51_startseite.R"), encoding = "UTF-8", local = TRUE)
+  file.copy("03_app/start", BUILD, recursive = TRUE)
   startseite_bauen(SITE, BUILD, app_url = "app/")
   say("Startseite: ", file.path(SITE, "index.html"))
   writeLines("", file.path(SITE, ".nojekyll"))             # GitHub Pages: Dateien unverändert ausliefern

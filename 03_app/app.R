@@ -28,7 +28,8 @@ main_ui <- do.call(bslib::page_navbar, c(app_navbar_args(), list(
   id = "nav", theme = theme, fillable = FALSE,
   window_title = "Discofox Analytics",
   header = shiny::tags$head(NOINDEX, shiny::tags$link(rel = "icon", type = "image/svg+xml", href = "favicon.svg"),
-                            shiny::includeCSS("www/styles.css"), plotly_head(), tabellen_head()),
+                            shiny::includeCSS("www/styles.css"), plotly_head(), tabellen_head(),
+                            if ("useBusyIndicators" %in% getNamespaceExports("shiny")) shiny::useBusyIndicators()),   # zeigt, dass gerechnet wird
   tab("Übersicht", mod_overview_ui("ov")),
   tab("Paare", mod_pair_ui("pair", YEARS)),
   tab("Personen", mod_person_ui("person", YEARS)),
