@@ -50,7 +50,7 @@ mod_history_ui <- function(id) {
   bslib::navset_card_underline(
     bslib::nav_panel("Zeitleiste",
       note("Fakten mit Quelle (Link). Nicht belegte Punkte sind als solche markiert. Ergänzungen und Korrekturen sind willkommen."),
-      DT::DTOutput(ns("timeline"))),
+      DTOutput(ns("timeline"))),
     bslib::nav_panel("Teilnehmerfelder",
       bslib::layout_sidebar(fillable = FALSE,
         sidebar = bslib::sidebar(width = 280,
@@ -64,10 +64,10 @@ mod_history_ui <- function(id) {
                "2020/21: Corona. Vor 2008 aus Archiven (alte TAF-Datenbank, discofox.de, discofox-turnierinfo.de); 2005–2007 lückenhaft. ",
                "Fehlende Punkte 2008–2019 = Turnier liefert bei der TAF-Datenbank einen Serverfehler (siehe Methodik → Abdeckung).")),
         bslib::card(full_screen = TRUE, bslib::card_header("Teilnehmer je Turnier und Jahr"), plotlyOutput(ns("tf_plot"), height = "420px")),
-        bslib::card(bslib::card_header("Werte"), DT::DTOutput(ns("tf_table"))))),
+        bslib::card(bslib::card_header("Werte"), DTOutput(ns("tf_table"))))),
     bslib::nav_panel("Ressortleiter Discofox",
       note("Ressortleiter laut TAF-Chronik. Darunter ihre eigene Turnierlaufbahn, soweit in der Datenbank (ab 2000)."),
-      DT::DTOutput(ns("ressort")), shiny::h6(class = "mt-3", "Eigene Starts der Ressortleiter"), DT::DTOutput(ns("ressort_starts"))),
+      DTOutput(ns("ressort")), shiny::h6(class = "mt-3", "Eigene Starts der Ressortleiter"), DTOutput(ns("ressort_starts"))),
     bslib::nav_panel("Klassen & Altersgruppen im Wandel",
       note("Live aus den Ergebnislisten: Welche Bezeichnungen tauchen in welchen Jahren auf? So wird sichtbar, wann Klassen- und Altersgruppensysteme wechselten."),
       bslib::layout_columns(col_widths = c(6, 6),
@@ -75,7 +75,7 @@ mod_history_ui <- function(id) {
         bslib::card(bslib::card_header("Altersgruppen (Originalbezeichnung)"), plotlyOutput(ns("age_plot"), height = "640px")))),
     bslib::nav_panel("Wettbewerbsebenen",
       note("Jeder Start ist einer Wettbewerbsebene zugeordnet. Sie steuert, was in Elo, Hall of Fame und Karten zählt."),
-      DT::DTOutput(ns("levels")),
+      DTOutput(ns("levels")),
       shiny::tags$ul(class = "small mt-3",
         shiny::tags$li(shiny::tags$b("Leistungsklasse:"), " D/C/B/A/S, historisch Rising Star/Hauptklasse/Starklasse, alle IDO-Meisterschaften – zählt überall."),
         shiny::tags$li(shiny::tags$b("Nachwuchs (ohne Klasse):"), " Kinder/Schüler/Junioren in der TAF-Klasse „Frei“ – zählt für Elo und Paarstatistik, nicht für S-Klassen-Titel."),
@@ -128,25 +128,25 @@ mod_history_server <- function(id, db) {
                   yaxis = list(title = if (input$tf_metric == "pairs") "Paare" else "Starts", gridcolor = INK$grid, rangemode = "tozero"),
                   legend = list(orientation = "h", y = -0.15))
     })
-    output$tf_table <- DT::renderDT({
+    output$tf_table <- renderDT({
       d <- tf_data(); shiny::validate(shiny::need(nrow(d) > 0, ""))
       d |> dplyr::mutate(typ = factor(TF_LAB[typ], levels = unname(TF_LAB))) |> dplyr::arrange(typ) |> dplyr::select(year, typ, value) |>
         pivot_wide("year", "typ", "value") |> dplyr::arrange(dplyr::desc(year)) |> dplyr::rename(Jahr = year) |>
-        DT::datatable(rownames = FALSE, options = list(pageLength = 10, dom = "tip", scrollX = TRUE, language = DT_DE))
+        datatable(rownames = FALSE, options = list(pageLength = 10, dom = "tip", scrollX = TRUE, language = DT_DE))
     })
-    output$timeline <- DT::renderDT(HISTORY_EVENTS |> dplyr::mutate(Beleg = link(Beleg)) |>
-      DT::datatable(rownames = FALSE, escape = FALSE, options = list(pageLength = 25, dom = "ft", scrollX = TRUE, language = DT_DE)))
+    output$timeline <- renderDT(HISTORY_EVENTS |> dplyr::mutate(Beleg = link(Beleg)) |>
+      datatable(rownames = FALSE, escape = FALSE, options = list(pageLength = 25, dom = "ft", scrollX = TRUE, language = DT_DE)))
 
-    output$ressort <- DT::renderDT({
+    output$ressort <- renderDT({
       s <- db$starts
       RESSORT |> dplyr::rowwise() |>
         dplyr::mutate(hit = list(s[grepl(match, tolower(s$pair_label)), ]),
                       `Starts (DB)` = nrow(hit), `aktiv als Tänzer` = if (nrow(hit)) paste0(min(hit$year), "–", max(hit$year)) else "–",
                       `beste Platzierung` = if (nrow(hit)) paste0(min(hit$place_num, na.rm = TRUE), ". (", hit$event_label[which.min(hit$place_num)], " ", hit$year[which.min(hit$place_num)], ")") else "–") |>
         dplyr::ungroup() |> dplyr::transmute(von, bis, Ressortleiter = name, `aktiv als Tänzer`, `Starts (DB)`, `beste Platzierung`) |>
-        DT::datatable(rownames = FALSE, options = list(dom = "t", scrollX = TRUE))
+        datatable(rownames = FALSE, options = list(dom = "t", scrollX = TRUE))
     })
-    output$ressort_starts <- DT::renderDT({
+    output$ressort_starts <- renderDT({
       pat <- paste(RESSORT$match, collapse = "|")
       db$starts |> dplyr::filter(grepl(pat, tolower(pair_label))) |> dplyr::arrange(event_date) |>
         dplyr::transmute(Datum = event_date, Paar = pair_label, Turnier = event_label, Veranstaltung = event_title, Klasse = class_raw,
@@ -166,11 +166,11 @@ mod_history_server <- function(id, db) {
       plotly_base(p, xaxis = list(title = "", dtick = 2, gridcolor = INK$grid), yaxis = list(title = "", gridcolor = INK$grid, type = "category", dtick = 1, tickfont = list(size = 10)),
                   margin = list(l = 190))
     }
-    output$levels <- DT::renderDT({
+    output$levels <- renderDT({
       db$starts |> dplyr::count(Ebene = level, federation) |>
         pivot_wide("Ebene", "federation", "n", fill = 0) |>
         dplyr::mutate(Gesamt = rowSums(dplyr::across(where(is.numeric)))) |> dplyr::arrange(dplyr::desc(Gesamt)) |>
-        DT::datatable(rownames = FALSE, options = list(dom = "t", scrollX = TRUE))
+        datatable(rownames = FALSE, options = list(dom = "t", scrollX = TRUE))
     })
     output$class_plot <- renderPlotly(obs_plot("class_raw"))
     output$age_plot <- renderPlotly(obs_plot("age_group_raw"))

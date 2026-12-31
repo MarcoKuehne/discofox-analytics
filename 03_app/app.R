@@ -4,7 +4,7 @@
 # Daten: ../02_datenbank/discofox_db.rds (lokal, voll) bzw. data/discofox_db.rds (Website, öffentlicher Auszug)
 # =============================================================================
 
-required <- c("shiny", "bslib", "dplyr", "DT", "jsonlite")
+required <- c("shiny", "bslib", "dplyr", "jsonlite")
 missing <- required[!vapply(required, requireNamespace, quietly = TRUE, FUN.VALUE = logical(1))]
 if (length(missing)) stop("Fehlende R-Pakete: ", paste(missing, collapse = ", "), "\nBitte zuerst install_packages.R ausführen.")
 
@@ -27,7 +27,8 @@ main_ui <- do.call(bslib::page_navbar, c(app_navbar_args(), list(
   title = app_title(),
   id = "nav", theme = theme, fillable = FALSE,
   window_title = "Discofox Analytics",
-  header = shiny::tags$head(NOINDEX, shiny::includeCSS("www/styles.css"), plotly_head()),
+  header = shiny::tags$head(NOINDEX, shiny::tags$link(rel = "icon", type = "image/svg+xml", href = "favicon.svg"),
+                            shiny::includeCSS("www/styles.css"), plotly_head(), tabellen_head()),
   tab("Übersicht", mod_overview_ui("ov")),
   tab("Paare", mod_pair_ui("pair", YEARS)),
   tab("Personen", mod_person_ui("person", YEARS)),
@@ -35,7 +36,7 @@ main_ui <- do.call(bslib::page_navbar, c(app_navbar_args(), list(
   tab("Karte", mod_map_ui("map", YEARS)),
   tab("Hall of Fame", mod_hof_ui("hof", YEARS)),
   # Website: Wertungsrichter nur mit den TAF-Bezeichnungen (Kürzel), ohne interne Namenszuordnung
-  if (!is.null(DB$judges)) tab("TAF-Wertungsrichter", mod_judges_ui("judges", judges_public(DB$judges))),
+  if (!is.null(DB$judges)) tab("Wertungsrichter", mod_judges_ui("judges", judges_public(DB$judges))),
   tab("Geschichte", mod_history_ui("hist")),
   tab("DAT", mod_dat_ui("dat")),
   tab("Methodik", mod_data_ui("data")),

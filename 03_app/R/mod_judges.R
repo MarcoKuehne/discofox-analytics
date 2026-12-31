@@ -32,14 +32,7 @@ mod_judges_ui <- function(id, public = FALSE) {
       bslib::card(full_screen = TRUE, bslib::card_header("Eigene Turnierjahre der aktuellen TAF-Wertungsrichter (dunkel = Jahre in der S-Klasse)"),
                   plotlyOutput(ns("gantt"), height = "620px")),
       shiny::uiOutput(ns("exceptions")),
-      bslib::card(bslib::card_header("Aktuelle TAF-Wertungsrichter als Tänzer"), DT::DTOutput(ns("dancer_table")))),
-    bslib::nav_panel("Archiv: Wertungsgerichte 2000–2006",
-      note(shiny::tags$b("Historisch / anekdotisch: "), "Wertungsgerichte, die das discofox.de-Archiv 2000–2006 mit vollem Namen veröffentlicht hat – ",
-           "nicht identisch mit der heutigen TAF-Liste und nur für einzelne Turniere überliefert. Spalte „Verband“: TAF-Meisterschaften (NDM 2000, WDM 2001, DM 2002), ",
-           "IDO (EM 2001, WM 2005) und offene Turniere (z. B. JUST FOR FUN, Bodensee Cup). Aktuelle TAF-Ergebnislisten (taf.k5v.de) nennen keine Wertungsrichter."),
-      bslib::layout_columns(col_widths = c(5, 7),
-        DT::DTOutput(ns("hist_people")),
-        DT::DTOutput(ns("hist_table"))))
+      bslib::card(bslib::card_header("Aktuelle TAF-Wertungsrichter als Tänzer"), DTOutput(ns("dancer_table"))))
   )
 }
 
@@ -158,30 +151,14 @@ mod_judges_server <- function(id, db, parent_session = NULL) {
            if (nrow(none)) paste0("Keine eigenen Starts in den Ergebnislisten ab 2000 (früher getanzt, nur als Trainer aktiv oder Name nicht zugeordnet): ",
                                   paste(dplyr::coalesce(none$voller_name, paste0(none$kurzname, " (Name offen)")), collapse = ", "), "."))
     })
-    output$dancer_table <- DT::renderDT({
+    output$dancer_table <- renderDT({
       dancers_r() |> dplyr::arrange(dplyr::desc(titles), dplyr::desc(s_starts)) |>
         dplyr::transmute(Wertungsrichter = kurzname, Name = voller_name, Turnierjahre = paste0(first_year, "–", last_year),
                          `S-Klasse` = ifelse(is.na(s_von), "–", paste0(s_von, "–", s_bis, " (", s_groups, ")")),
                          Partner = n_partners, Starts = n_starts, `S-Starts` = s_starts, Siege = wins,
                          Meistertitel = titles, Gebietstitel = region_titles, Klassensiege = class_wins,
                          Erfolge = dplyr::coalesce(title_txt, ""), Gebietsmeister = dplyr::coalesce(region_txt, "")) |>
-        DT::datatable(rownames = FALSE, options = list(dom = "ftp", pageLength = 30, scrollX = TRUE, language = DT_DE))
-    })
-    output$hist_people <- DT::renderDT({
-      db$judges_hist |> dplyr::group_by(Name = name) |>
-        dplyr::summarise(Einsätze = dplyr::n(), `davon TAF` = sum(verband == "TAF"), Jahre = paste(sort(unique(jahr)), collapse = ", "),
-                         `heute TAF-WR` = ifelse(any(name %in% db$judges$voller_name), "ja", ""),
-                         `selbst getanzt` = ifelse(any(!is.na(person_id)), "ja", ""), .groups = "drop") |>
-        dplyr::arrange(dplyr::desc(Einsätze)) |>
-        (\(x) if (public) dplyr::select(x, -`heute TAF-WR`, -`selbst getanzt`) else x)() |>
-        DT::datatable(rownames = FALSE, options = list(dom = "ftp", pageLength = 10, scrollX = TRUE, language = DT_DE))
-    })
-    output$hist_table <- DT::renderDT({
-      db$judges_hist |> dplyr::group_by(Jahr = jahr, Turnier = turnier, Verband = verband, source = quelle_url) |>
-        dplyr::summarise(Wertungsgericht = paste(name, collapse = ", "), .groups = "drop") |>
-        dplyr::mutate(Quelle = sprintf('<a href="%s" target="_blank">Ergebnisliste</a>', source)) |>
-        dplyr::select(Jahr, Turnier, Verband, Wertungsgericht, Quelle) |>
-        DT::datatable(rownames = FALSE, escape = FALSE, options = list(dom = "tp", pageLength = 10, scrollX = TRUE, language = DT_DE))
+        datatable(rownames = FALSE, options = list(dom = "ftp", pageLength = 30, scrollX = TRUE, language = DT_DE))
     })
   })
 }

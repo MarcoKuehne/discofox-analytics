@@ -27,6 +27,7 @@
 !/web/
 /web/*
 !/web/discofox_db.rds
+!/web/impressum.html
 
 # 6. innerhalb freigegebener Ordner nie
 zugang.json

@@ -8,39 +8,24 @@ mod_overview_ui <- function(id) {
     shiny::div(class = "df-hero",
       shiny::h2("Discofox Analytics"),
       shiny::p(class = "df-hero-sub", "Die Ergebnisdatenbank des Discofox-Turniersports – national (TAF) und international (IDO), von 1998 bis heute."),
-      shiny::p("Jede Platzierung stammt aus einer veröffentlichten Ergebnisliste: der TAF-Ergebnisdatenbank, dem IDO-Archiv, ",
-               "Turnierbüros und archivierten Webseiten. Daraus entstehen Paar- und Personenkarrieren, Titel und Rekorde, ",
-               "eine Elo-Rangliste, Ranglistenpunkte nach Reglement und eine Aufstiegs-Prognose. ",
-               shiny::tags$b("TAF"), " ist das deutsche Turniersystem mit Startklassen und Ranglisten, ", shiny::tags$b("IDO"),
-               " das internationale mit Welt- und Europameisterschaften – beide werden hier getrennt gezählt.")),
+      shiny::p("Grundlage sind die Ergebnisse des ", shiny::tags$b("TAF-Turniersystems"), " (Deutschland, seit 1998), ergänzt um die internationalen ",
+               shiny::tags$b("IDO-Meisterschaften"), ". Jede Platzierung stammt aus einer veröffentlichten Ergebnisliste. Der ", shiny::tags$b("DAT"),
+               " ist ein eigener Verband und wird nur im Reiter „DAT“ gezeigt.")),
     shiny::uiOutput(ns("kpis")),
-    bslib::layout_columns(col_widths = c(7, 5),
-      bslib::card(full_screen = TRUE,
-                  bslib::card_header(class = "d-flex justify-content-between align-items-center flex-wrap gap-2", "Erfasste Starts je Jahr",
-                    shiny::radioButtons(ns("years_sys"), NULL, inline = TRUE, selected = "beide",
-                                        choices = c("TAF & IDO nebeneinander" = "beide", "nur TAF (national)" = "TAF", "nur IDO (international)" = "IDO"))),
-                  plotlyOutput(ns("years"), height = "330px"),
-                  note(shiny::tags$b("Blau = nationales System (TAF)"), ", ", shiny::tags$b("Orange = internationales System (IDO)"),
-                       "; die Helligkeit zeigt die Quelle (dunkel = offizielle Datenbank, heller = Archiv). Jeder Start ist nur einmal gezählt – ",
-                       "die Quellen ergänzen sich, sie überschneiden sich nicht. ", shiny::tags$b("Grau schraffiert"), " = Spaßturniere ohne Verband: ",
-                       "kein TAF-Turnier, zählen in keiner Kachel und keiner Rangliste mit und sind nur der Vollständigkeit halber auf dem TAF-Balken abgetragen."),
-                  shiny::tags$details(class = "small df-muted", shiny::tags$summary("Welche Quelle deckt welche Jahre ab?"),
-                    shiny::tags$b("TAF-Datenbank"), " = taf.k5v.de, ab 2007 · ", shiny::tags$b("alte TAF-Datenbank"), " = jkbserv.de, 2004 · ",
-                    shiny::tags$b("discofox-turnierinfo.de"), " = Ergebnislisten 2001–2017 und Jahreslisten 1998–2000 (Webarchiv) · ",
-                    shiny::tags$b("discofox.de"), " = Archiv von Walter Schmidt 2000–2006 · ", shiny::tags$b("aus Ranglisten berechnet"), " = Platz aus den Punkten der offiziellen TAF-Ranglisten 2004–2008 · ",
-                    shiny::tags$b("IDO-Archiv"), " = ido-dance.com ab 2007 · ", shiny::tags$b("Turnierbüro"), " = come2dance.at, Seefeld 2005/2006. ",
-                    "Vor 1998 (erste DM 1993 Limburg, erste IDO-WM 1992 Basel) sind nur die Ereignisse belegt – siehe Reiter „Geschichte“.")),
-      bslib::card(bslib::card_header("Turniere – demnächst & zuletzt"), shiny::uiOutput(ns("recent")),
-                  note("Blau = alle kommenden TAF-Discofox-Turniere laut TAF-Turnierkalender (kräftig = das nächste), darunter die 5 zuletzt erfassten Turniere."))),
-    bslib::layout_columns(col_widths = c(4, 4, 4),
+    # Reihe 1 – was gerade passiert: Turniere, Aufstiege, Pausen
+    bslib::layout_columns(col_widths = bslib::breakpoints(sm = 12, md = c(12, 6, 6), xl = c(5, 4, 3)),
+      bslib::card(bslib::card_header(shiny::span(shiny::icon("calendar-days"), " Turniere – demnächst & zuletzt")), shiny::uiOutput(ns("recent")),
+                  note("Blau = alle kommenden TAF-Discofox-Turniere laut TAF-Turnierkalender (kräftig = das nächste), darunter die 5 zuletzt erfassten Turniere.")),
+      bslib::card(bslib::card_header(shiny::span(shiny::icon("arrow-up"), " Aufstiege – wer kommt als Nächstes?")), shiny::uiOutput(ns("aufstieg"))),
+      bslib::card(bslib::card_header(shiny::span(shiny::icon("hourglass-half"), " Pause – wer fällt aus dem System?")), shiny::uiOutput(ns("sichtung")))),
+    # Reihe 2 – die Besten: Meister und Elo
+    bslib::layout_columns(col_widths = bslib::breakpoints(sm = 12, md = 6, xl = 4),
       bslib::card(bslib::card_header(shiny::span(shiny::icon("trophy", class = "df-gold"), " Deutsche Meisterschaft – Podest")), shiny::uiOutput(ns("champs"))),
       bslib::card(bslib::card_header(shiny::span(shiny::icon("medal", class = "df-gold"), " IDO-Weltmeisterschaft – Podest")), shiny::uiOutput(ns("wm"))),
-      bslib::card(bslib::card_header("Elo-Rangliste: Top 10 aktive Paare"), shiny::uiOutput(ns("elo_top")),
-                  shiny::div(class = "small text-muted mt-1", "Aktiv = Start in den letzten 24 Monaten, mind. 5 gewertete Turniere. ",
-                             "± = Veränderung gegenüber vor 12 Monaten. Paarnamen anklicken → Paar öffnen."))),
-    bslib::card(class = "mt-1", bslib::card_header(shiny::span(shiny::icon("arrow-up"), " Aufstiege – wer steigt als Nächstes auf?")),
-                shiny::uiOutput(ns("aufstieg"))),
-    bslib::card(class = "mt-1", bslib::card_header(shiny::span(shiny::icon("chart-line"), " Elo kurz erklärt")), elo_explainer())
+      bslib::card(bslib::card_header(shiny::span(shiny::icon("chart-line"), " Elo-Rangliste: Top 10 aktive Paare")), shiny::uiOutput(ns("elo_top")),
+                  shiny::div(class = "small text-muted mt-1", "Stärkezahl wie im Schach: Wer stärkere Paare hinter sich lässt, gewinnt viel, wer gegen schwächere verliert, verliert viel. ",
+                             "Aktiv = Start in den letzten 24 Monaten, mind. 5 gewertete Turniere; ± = Veränderung gegenüber vor 12 Monaten."),
+                  shiny::tags$details(class = "df-more", shiny::tags$summary("Mehr dazu: So funktioniert Elo"), elo_explainer())))
   )
 }
 
@@ -85,33 +70,6 @@ mod_overview_server <- function(id, db, parent_session = NULL) {
         sys_tile("Datenbank", paste0("Stand ", format(as.Date(db$built_at), "%d.%m.%Y"), " · App v", APP_VERSION), INK$axis,
                  list(`Personen gesamt` = fmt(nrow(db$persons)), `Spaßturniere ohne Verband` = fmt(o$turniere))))
     })
-    output$years <- renderPlotly({
-      x <- s |> dplyr::mutate(sys = dplyr::case_when(federation == "IDO" ~ "IDO", TRUE ~ "TAF"),
-                              quelle = src_short(source_system, federation)) |>
-        dplyr::count(year, sys, quelle)
-      wahl <- input$years_sys %||% "beide"
-      offen <- "Spaßturniere ohne Verband"
-      if (wahl != "beide") x <- x[x$sys == wahl & x$quelle != offen, ]
-      shiny::validate(shiny::need(nrow(x) > 0, "Keine Daten."))
-      ord <- intersect(names(SRC_COL), unique(x$quelle))
-      x <- x |> dplyr::mutate(quelle = factor(quelle, levels = ord)) |> dplyr::arrange(year, sys, quelle) |>
-        dplyr::group_by(year, sys) |> dplyr::mutate(base = cumsum(n) - n, gesamt = sum(n)) |> dplyr::ungroup()
-      p <- plot_ly()
-      for (q in ord) {
-        xi <- x[x$quelle == q, ]
-        grp <- if (q == offen) "offen" else xi$sys[1]
-        mk <- list(color = SRC_COL[[q]], line = list(color = INK$surface, width = 1))
-        if (q == offen) mk$pattern <- list(shape = "/", bgcolor = "#efeee8", fgcolor = "#8f8e86", size = 6, solidity = 0.35)
-        p <- p |> add_bars(data = xi, x = ~year, y = ~n, base = ~base, name = q, offsetgroup = xi$sys[1],
-                                   legendgroup = grp, legendgrouptitle = list(text = c(TAF = "National (TAF)", IDO = "International (IDO)", offen = "Außerhalb der Verbände")[[grp]]),
-                                   marker = mk,
-                                   customdata = ~gesamt,
-                                   hovertemplate = paste0("%{x} · ", q, ": %{y} Starts<br>", xi$sys[1], " gesamt: %{customdata}<extra></extra>"))
-      }
-      plotly_base(p, barmode = "group", bargap = 0.18, xaxis = list(title = "", dtick = 2),
-                  yaxis = list(title = "Starts", gridcolor = INK$grid),
-                  legend = list(orientation = "h", y = -0.16, font = list(size = 10), groupclick = "toggleitem"))
-    })
     output$recent <- shiny::renderUI({
       heute <- Sys.Date()
       kommend <- if (NROW(db$termine)) db$termine |> dplyr::filter(date >= heute) |> dplyr::arrange(date) |>
@@ -138,27 +96,50 @@ mod_overview_server <- function(id, db, parent_session = NULL) {
       # schlichte HTML-Tabelle statt DT: lädt sofort und läuft auch in Shinylive (Browser-Version)
       cls <- trimws(paste(ifelse(grepl("future", x$typ), "df-row-future", ""), ifelse(grepl("next", x$typ), "df-row-next", ""),
                           ifelse(grepl("sep", x$typ), "df-row-sep", "")))
-      html_table(x[, c("Datum", "Turnier", "Ort", "Paare")], header = c("Datum", "Turnier", "Ort", "Teilnehmer"), row_class = cls, wrap = "Turnier")
+      html_table(x[, c("Datum", "Turnier", "Ort", "Paare")], header = c("Datum", "Turnier", "Ort", "Teilnehmer"), row_class = cls, wrap = "Turnier", wrap_min = "12rem")
     })
     output$aufstieg <- shiny::renderUI({
       a <- db$aufstieg
       if (!NROW(a)) return(shiny::p(class = "df-muted", "Keine Ranglistendaten."))
-      gruppe <- function(ag, k) paste0(c("Adult 1" = "Erwachsene", "Adult 2" = "Erwachsene 2", "Adult 3" = "Erwachsene 3")[ag], " ", k)
-      auf <- a |> dplyr::filter(status != "offen") |>
-        dplyr::transmute(Paar = paar, Aufstieg = paste0(gruppe(age_group, klasse), " → ", nach_klasse),
-                         Grund = sub(" \\(laut Rangliste\\)", " (Rangliste)", status), Punkte = punkte, `Platz.` = platzierungen)
-      bald <- a |> dplyr::filter(status == "offen", aktiv) |> utils::head(10) |>
-        dplyr::transmute(Paar = paar, Klasse = paste0(gruppe(age_group, klasse), " → ", nach_klasse),
-                         `Platz.` = paste0(platzierungen, "/5"), Punkte = paste0(punkte, "/150"),
-                         Fortschritt = paste0(round(100 * fortschritt), " %"), `Es fehlen` = fehlt)
+      kurz <- function(ag, k) paste0(c("Adult 1" = "Erw.", "Adult 2" = "Erw. 2", "Adult 3" = "Erw. 3")[ag], " ", k)
+      auf <- a |> dplyr::filter(status != "offen", aktiv %in% TRUE)
+      bald <- a |> dplyr::filter(status == "offen", aktiv) |> utils::head(10)
       stand <- format(max(a$stand, na.rm = TRUE), "%d.%m.%Y")
+      tab <- data.frame(Paar = bald$paar, Klasse = paste0(kurz(bald$age_group, bald$klasse), " → ", bald$nach_klasse),
+                        Stand = paste0(round(100 * bald$fortschritt), " %"), `Es fehlen` = sub(" \\(oder .*\\)$", "", bald$fehlt), check.names = FALSE)
+      links <- lapply(seq_len(nrow(bald)), function(i) if (!is.na(bald$pair_id[i])) pair_link(bald$pair_id[i], bald$paar[i]) else bald$paar[i])
       shiny::tagList(
-        note("Regel (Reglement F.2.8.15): ", shiny::tags$b("5 Platzierungen + 150 Punkte"), " oder ", shiny::tags$b("400 Punkte"),
-             ". Platzierung = Finalteilnahme mit mindestens der Hälfte des Feldes geschlagen. Punkte zählen ab Eintritt in die Klasse über die Jahre; ",
-             "der DM-Sieg unterhalb S ist ein Direktaufstieg. Grundlage: offizielle TAF-Ranglisten (Stand ", stand, ") plus alle danach erfassten Ergebnisse – ",
-             shiny::tags$b("eine Hochrechnung, nicht amtlich.")),
-        shiny::h6(class = "mt-2", "Knapp vor dem Aufstieg (aktive Paare, Top 10)"),
-        DT::datatable(bald, rownames = FALSE, options = list(dom = "t", pageLength = 10, ordering = FALSE, scrollX = TRUE, language = DT_DE)))
+        if (nrow(auf)) shiny::tags$details(class = "df-more mt-0 mb-2",
+          shiny::tags$summary(shiny::icon("circle-check", class = "text-success"), " ",
+                              paste0(nrow(auf), " Aufstieg", if (nrow(auf) > 1) "e", " seit der letzten Rangliste")),
+          shiny::tags$ul(class = "small mb-0", lapply(seq_len(nrow(auf)), function(i)
+            shiny::tags$li(auf$paar[i], shiny::span(class = "text-muted", paste0(" · ", kurz(auf$age_group[i], auf$klasse[i]), " → ", auf$nach_klasse[i])))))),
+        shiny::div(class = "small text-muted mb-1", "Knapp davor – aktive Paare, die dem Aufstieg am nächsten sind:"),
+        html_table(tab, cells = list(Paar = links), wrap = c("Paar", "Es fehlen")),
+        shiny::tags$details(class = "df-more", shiny::tags$summary("Wie wird gerechnet?"),
+          note("Regel (Reglement F.2.8.15): ", shiny::tags$b("5 Platzierungen + 150 Punkte"), " oder ", shiny::tags$b("400 Punkte"),
+               ". Platzierung = Finalteilnahme mit mindestens der Hälfte des Feldes geschlagen. Punkte zählen ab Eintritt in die Klasse über die Jahre; ",
+               "der DM-Sieg unterhalb S ist ein Direktaufstieg. Grundlage: offizielle TAF-Ranglisten (Stand ", stand, ") plus alle danach erfassten Ergebnisse – ",
+               shiny::tags$b("eine Hochrechnung, nicht amtlich."))))
+    })
+    output$sichtung <- shiny::renderUI({
+      z <- sichtung_liste(db)
+      kurz <- function(ag, k) paste0(c("Adult 1" = "Erw.", "Adult 2" = "Erw. 2", "Adult 3" = "Erw. 3")[ag] %|na|% "", " ", k)
+      liste <- function(d, n = 8) {
+        if (!nrow(d)) return(shiny::div(class = "small text-muted", "– keine –"))
+        d <- utils::head(d, n)
+        tab <- data.frame(Paar = d$pair_label, Klasse = trimws(kurz(d$age_group, d$perf_class)), `zuletzt` = format(d$last, "%m/%Y"), check.names = FALSE)
+        links <- lapply(seq_len(nrow(d)), function(i) shiny::tagList(pair_link(d$pair_id[i], d$pair_label[i]),
+                                                                       if (isTRUE(d$gemeldet[i])) shiny::span(class = "df-chip", title = "für ein kommendes Turnier gemeldet", "gemeldet")))
+        html_table(tab, cells = list(Paar = links), wrap = "Paar")
+      }
+      shiny::tagList(
+        shiny::div(class = "small text-muted mb-1", "Wer zwei volle Saisons (Kalenderjahre) kein TAF-Turnier tanzt, verliert Startklasse und Punkte und muss neu in die Sichtung (Reglement F.2.8.10)."),
+        shiny::h6(class = "mt-2 mb-1", paste0("Müssen ", z$saison, " tanzen (zuletzt ", z$saison - 2, ") · ", nrow(z$gefahr), " Paare")),
+        liste(z$gefahr),
+        shiny::h6(class = "mt-3 mb-1", paste0("Seit 1.1.", z$saison, " raus (zuletzt ", z$saison - 3, ") · ", nrow(z$raus), " Paare")),
+        liste(z$raus, 5),
+        shiny::div(class = "small text-muted mt-1", "Nur Paare in Leistungsklassen, die nicht mit neuem Partner weitertanzen. Hochrechnung aus den Ergebnislisten, nicht amtlich."))
     })
     # Klickbarer Paarname -> Paaranalyse
     pair_link <- function(pid, label) {
@@ -254,10 +235,32 @@ mod_data_ui <- function(id) {
   bslib::navset_card_underline(
     bslib::nav_panel("Abdeckung",
       note("Fehlende Zeilen heißen ", shiny::tags$b("nicht beobachtet"), ", nicht „nicht gestartet“. Lücken sind hier dokumentiert."),
+      bslib::card(full_screen = TRUE, class = "mb-2",
+                  bslib::card_header(class = "d-flex justify-content-between align-items-center flex-wrap gap-2", "Erfasste Starts je Jahr",
+                    shiny::radioButtons(ns("years_sys"), NULL, inline = TRUE, selected = "beide",
+                                        choices = c("TAF & IDO nebeneinander" = "beide", "nur TAF (national)" = "TAF", "nur IDO (international)" = "IDO"))),
+                  plotlyOutput(ns("years"), height = "330px"),
+                  note(shiny::tags$b("Blau = nationales System (TAF)"), ", ", shiny::tags$b("Orange = internationales System (IDO)"),
+                       "; die Helligkeit zeigt die Quelle (dunkel = offizielle Datenbank, heller = Archiv). Jeder Start ist nur einmal gezählt – ",
+                       "die Quellen ergänzen sich, sie überschneiden sich nicht. ", shiny::tags$b("Grau schraffiert"), " = Spaßturniere ohne Verband: ",
+                       "kein TAF-Turnier, zählen in keiner Kachel und keiner Rangliste mit und sind nur der Vollständigkeit halber auf dem TAF-Balken abgetragen."),
+                  shiny::tags$details(class = "small df-muted", shiny::tags$summary("Welche Quelle deckt welche Jahre ab?"),
+                    shiny::tags$b("TAF-Datenbank"), " = taf.k5v.de, ab 2007 · ", shiny::tags$b("alte TAF-Datenbank"), " = jkbserv.de, 2004 · ",
+                    shiny::tags$b("discofox-turnierinfo.de"), " = Ergebnislisten 2001–2017 und Jahreslisten 1998–2000 (Webarchiv) · ",
+                    shiny::tags$b("discofox.de"), " = Archiv von Walter Schmidt 2000–2006 · ", shiny::tags$b("aus Ranglisten berechnet"), " = Platz aus den Punkten der offiziellen TAF-Ranglisten 2004–2008 · ",
+                    shiny::tags$b("IDO-Archiv"), " = ido-dance.com ab 2007 · ", shiny::tags$b("Turnierbüro"), " = come2dance.at, Seefeld 2005/2006. ",
+                    "Vor 1998 (erste DM 1993 Limburg, erste IDO-WM 1992 Basel) sind nur die Ereignisse belegt – siehe Reiter „Geschichte“.")),
       bslib::layout_columns(col_widths = c(7, 5),
         bslib::card(full_screen = TRUE, bslib::card_header("Starts je Jahr × Quelle"), plotlyOutput(ns("heat"), height = "360px")),
-        bslib::card(bslib::card_header("Bekannte Lücken"), shiny::uiOutput(ns("gaps_txt")), DT::DTOutput(ns("gaps"))))),
-    bslib::nav_panel("Quellen", DT::DTOutput(ns("sources"))),
+        bslib::card(bslib::card_header("Bekannte Lücken"), shiny::uiOutput(ns("gaps_txt")), DTOutput(ns("gaps"))))),
+    bslib::nav_panel("Quellen", DTOutput(ns("sources"))),
+    bslib::nav_panel("Archiv: Wertungsgerichte 2000–2006",
+      note(shiny::tags$b("Historisch / anekdotisch: "), "Wertungsgerichte, die das discofox.de-Archiv 2000–2006 mit vollem Namen veröffentlicht hat – ",
+           "nicht identisch mit der heutigen TAF-Liste und nur für einzelne Turniere überliefert. Spalte „Verband“: TAF-Meisterschaften (NDM 2000, WDM 2001, DM 2002), ",
+           "IDO (EM 2001, WM 2005) und offene Turniere (z. B. JUST FOR FUN, Bodensee Cup). Aktuelle TAF-Ergebnislisten (taf.k5v.de) nennen keine Wertungsrichter."),
+      bslib::layout_columns(col_widths = c(5, 7),
+        DTOutput(ns("hist_people")),
+        DTOutput(ns("hist_table")))),
     bslib::nav_panel("Methodik",
       shiny::HTML(paste0(
         "<h5>Was ist ein „Start“?</h5><p>Ein Start ist ein Paar in einem Wettbewerb (Turnier × Altersgruppe × Startklasse bzw. Kür/Formation). ",
@@ -294,6 +297,51 @@ mod_data_ui <- function(id) {
 
 mod_data_server <- function(id, db) {
   shiny::moduleServer(id, function(input, output, session) {
+    s <- db$starts
+    public <- judges_public(db$judges)
+    output$hist_people <- renderDT({
+      db$judges_hist |> dplyr::group_by(Name = name) |>
+        dplyr::summarise(Einsätze = dplyr::n(), `davon TAF` = sum(verband == "TAF"), Jahre = paste(sort(unique(jahr)), collapse = ", "),
+                         `heute TAF-WR` = ifelse(any(name %in% db$judges$voller_name), "ja", ""),
+                         `selbst getanzt` = ifelse(any(!is.na(person_id)), "ja", ""), .groups = "drop") |>
+        dplyr::arrange(dplyr::desc(Einsätze)) |>
+        (\(x) if (public) dplyr::select(x, -`heute TAF-WR`, -`selbst getanzt`) else x)() |>
+        datatable(rownames = FALSE, options = list(dom = "ftp", pageLength = 10, scrollX = TRUE, language = DT_DE))
+    })
+    output$hist_table <- renderDT({
+      db$judges_hist |> dplyr::group_by(Jahr = jahr, Turnier = turnier, Verband = verband, source = quelle_url) |>
+        dplyr::summarise(Wertungsgericht = paste(name, collapse = ", "), .groups = "drop") |>
+        dplyr::mutate(Quelle = sprintf('<a href="%s" target="_blank">Ergebnisliste</a>', source)) |>
+        dplyr::select(Jahr, Turnier, Verband, Wertungsgericht, Quelle) |>
+        datatable(rownames = FALSE, escape = FALSE, options = list(dom = "tp", pageLength = 10, scrollX = TRUE, language = DT_DE))
+    })
+    output$years <- renderPlotly({
+      x <- s |> dplyr::mutate(sys = dplyr::case_when(federation == "IDO" ~ "IDO", TRUE ~ "TAF"),
+                              quelle = src_short(source_system, federation)) |>
+        dplyr::count(year, sys, quelle)
+      wahl <- input$years_sys %||% "beide"
+      offen <- "Spaßturniere ohne Verband"
+      if (wahl != "beide") x <- x[x$sys == wahl & x$quelle != offen, ]
+      shiny::validate(shiny::need(nrow(x) > 0, "Keine Daten."))
+      ord <- intersect(names(SRC_COL), unique(x$quelle))
+      x <- x |> dplyr::mutate(quelle = factor(quelle, levels = ord)) |> dplyr::arrange(year, sys, quelle) |>
+        dplyr::group_by(year, sys) |> dplyr::mutate(base = cumsum(n) - n, gesamt = sum(n)) |> dplyr::ungroup()
+      p <- plot_ly()
+      for (q in ord) {
+        xi <- x[x$quelle == q, ]
+        grp <- if (q == offen) "offen" else xi$sys[1]
+        mk <- list(color = SRC_COL[[q]], line = list(color = INK$surface, width = 1))
+        if (q == offen) mk$pattern <- list(shape = "/", bgcolor = "#efeee8", fgcolor = "#8f8e86", size = 6, solidity = 0.35)
+        p <- p |> add_bars(data = xi, x = ~year, y = ~n, base = ~base, name = q, offsetgroup = xi$sys[1],
+                                   legendgroup = grp, legendgrouptitle = list(text = c(TAF = "National (TAF)", IDO = "International (IDO)", offen = "Außerhalb der Verbände")[[grp]]),
+                                   marker = mk,
+                                   customdata = ~gesamt,
+                                   hovertemplate = paste0("%{x} · ", q, ": %{y} Starts<br>", xi$sys[1], " gesamt: %{customdata}<extra></extra>"))
+      }
+      plotly_base(p, barmode = "group", bargap = 0.18, xaxis = list(title = "", dtick = 2),
+                  yaxis = list(title = "Starts", gridcolor = INK$grid),
+                  legend = list(orientation = "h", y = -0.16, font = list(size = 10), groupclick = "toggleitem"))
+    })
     output$heat <- renderPlotly({
       x <- db$coverage |> dplyr::group_by(year, source_system) |> dplyr::summarise(starts = sum(starts), .groups = "drop")
       z <- pivot_wide(x, "source_system", "year", "starts", fill = 0) |> dplyr::arrange(source_system)
@@ -310,9 +358,9 @@ mod_data_server <- function(id, db) {
         shiny::tags$li("2005–2007: nur NDM 2005, DC 2006/2007 und Regionalturniere 2007 erhalten; DM 2005–2007, GM 2006/07 und mehrere Gebietsmeisterschaften fehlen (Ergebnisseiten nie archiviert)."),
         shiny::tags$li("Quellenkonflikte DM 2008 A, German Masters 2008 S, Regio Cup 2016 A: Archiv und TAF-Datenbank zeigen verschiedene Felder – beide sind erfasst, Klärung offen."),
         shiny::tags$li("Formationen: Mitglieder sind in den Ergebnislisten nicht genannt."))))
-    output$gaps <- DT::renderDT(db$taf_gaps |> dplyr::transmute(Jahr = year, Datum = date_from, Turnier = event_title, Ort = city) |>
-                                  DT::datatable(rownames = FALSE, options = list(pageLength = 8, dom = "tip", scrollX = TRUE)))
-    output$sources <- DT::renderDT(SOURCES |> dplyr::mutate(Link = ifelse(is.na(Link), "lokal", sprintf('<a href="%s" target="_blank">öffnen</a>', Link))) |>
-                                     DT::datatable(rownames = FALSE, escape = FALSE, options = list(dom = "t", scrollX = TRUE)))
+    output$gaps <- renderDT(db$taf_gaps |> dplyr::transmute(Jahr = year, Datum = date_from, Turnier = event_title, Ort = city) |>
+                                  datatable(rownames = FALSE, options = list(pageLength = 8, dom = "tip", scrollX = TRUE)))
+    output$sources <- renderDT(SOURCES |> dplyr::mutate(Link = ifelse(is.na(Link), "lokal", sprintf('<a href="%s" target="_blank">öffnen</a>', Link))) |>
+                                     datatable(rownames = FALSE, escape = FALSE, options = list(dom = "t", scrollX = TRUE)))
   })
 }

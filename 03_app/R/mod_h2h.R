@@ -49,7 +49,7 @@ mod_h2h_ui <- function(id) {
       bslib::card(full_screen = TRUE, bslib::card_header("Kontext: Leistungsindex von A mit/ohne B im Turnier"),
                   plotlyOutput(ns("context_plot"), height = "320px"))
     ),
-    bslib::card(bslib::card_header("Alle direkten Duelle"), DT::DTOutput(ns("table")))
+    bslib::card(bslib::card_header("Alle direkten Duelle"), DTOutput(ns("table")))
   )
 }
 
@@ -197,7 +197,7 @@ mod_h2h_server <- function(id, db, default_pair) {
                                           font = list(size = 11, color = INK$secondary))))
     })
 
-    output$table <- DT::renderDT({
+    output$table <- renderDT({
       duels() |> dplyr::arrange(dplyr::desc(event_date)) |>
         dplyr::transmute(Datum = event_date, Verband = federation, Turnier = event_label, Veranstaltung = event_title,
                          Altersgruppe = age_group, Klasse = perf_class, `Platz A` = place_a, `Platz B` = place_b,

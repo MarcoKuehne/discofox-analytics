@@ -134,3 +134,17 @@ table.df-htab tr.df-row-future td:first-child { box-shadow: inset 4px 0 0 #9ec2e
 table.df-htab tr.df-row-next td { background-color: rgba(42,120,214,0.14); color: #0b0b0b; font-weight: 600; }
 table.df-htab tr.df-row-next td:first-child { box-shadow: inset 4px 0 0 #2a78d6; }
 table.df-htab tr.df-row-sep td { border-bottom: 2px solid #c3c2b7; }
+
+/* Aufklappbare Zusatzinfos (Elo, Aufstiegsregel) */
+details.df-more { margin-top:.5rem; font-size:.85rem; }
+details.df-more > summary { cursor:pointer; color:#2a78d6; }
+details.df-more[open] > summary { margin-bottom:.4rem; }
+
+/* Handy: Menüleiste und Tabellen kompakter */
+@media (max-width: 576px) {
+  .df-hero h2 { font-size:1.6rem; }
+  .df-hero p { font-size:.92rem; }
+  table.df-htab, table.df-dt-table { font-size:12px; }
+  table.df-htab td, table.df-htab th { min-width:0 !important; }
+  .df-sys-grid { gap:.6rem; }
+}

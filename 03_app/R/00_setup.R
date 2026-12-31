@@ -15,7 +15,7 @@ app_navbar_args <- function() if (utils::packageVersion("bslib") >= "0.9.0") {
 } else list(bg = "#16212e", inverse = TRUE)
 app_title <- function() shiny::span(shiny::icon("compact-disc"), " Discofox Analytics")
 APP_TABS <- c("Übersicht" = "house", "Paare" = "user-group", "Personen" = "user", "Paar vs. Paar" = "scale-balanced",
-              "Karte" = "map-location-dot", "Hall of Fame" = "trophy", "TAF-Wertungsrichter" = "gavel",
+              "Karte" = "map-location-dot", "Hall of Fame" = "trophy", "Wertungsrichter" = "gavel",
               "Geschichte" = "landmark", "DAT" = "circle-nodes", "Methodik" = "database")
 
 # Suchmaschinen: FALSE = Seite trägt "noindex" (solange die Website im Test ist)
@@ -143,11 +143,11 @@ options(DT.options = list(language = DT_DE))   # deutsche Tabellenbeschriftung �
 # Schlichte HTML-Tabelle (ohne DT) für kleine, feste Listen – z. B. auf der Startseite.
 #   cells: benannte Liste mit Tag-Listen, die einzelne Spalten ersetzen (z. B. Paar-Links)
 #   row_class: CSS-Klasse je Zeile; align: Ausrichtung je Spalte; wrap: Spalten, die umbrechen dürfen
-html_table <- function(df, header = names(df), cells = list(), row_class = NULL, align = NULL, wrap = NULL) {
+html_table <- function(df, header = names(df), cells = list(), row_class = NULL, align = NULL, wrap = NULL, wrap_min = "7rem") {
   df <- as.data.frame(df, stringsAsFactors = FALSE)
   al <- function(j) {
     s <- paste0(if (!is.null(align)) paste0("text-align:", align[j], ";") else "",
-                if (names(df)[j] %in% wrap) "white-space:normal;min-width:12rem;" else "")
+                if (names(df)[j] %in% wrap) paste0("white-space:normal;min-width:", wrap_min, ";") else "")
     if (nzchar(s)) s else NULL
   }
   rows <- lapply(seq_len(nrow(df)), function(i) {
@@ -162,6 +162,38 @@ html_table <- function(df, header = names(df), cells = list(), row_class = NULL,
     shiny::tags$table(class = "table table-sm df-htab",
       shiny::tags$thead(shiny::tags$tr(lapply(seq_along(header), function(j) shiny::tags$th(style = al(j), header[j])))),
       shiny::tags$tbody(rows)))
+}
+
+`%|na|%` <- function(a, b) ifelse(is.na(a), b, a)
+
+# Zwei-Saisons-Regel (Reglement F.2.8.10): Wer zwei volle Kalenderjahre kein TAF-Turnier tanzt, muss neu sichten.
+# Saison = laufendes Jahr; stehen dieses Jahr keine TAF-Turniere mehr an, zählt schon das nächste Jahr.
+sichtung_liste <- function(db, heute = Sys.Date()) {
+  jahr <- as.integer(format(heute, "%Y"))
+  kommend <- if (NROW(db$termine)) as.Date(db$termine$date) else as.Date(character())
+  saison <- if (any(kommend >= heute & as.integer(format(kommend, "%Y")) == jahr, na.rm = TRUE)) jahr else jahr + 1L
+  s <- db$starts[db$starts$federation == "TAF" & db$starts$start_type == "Paar" & grepl("^PAIR_", db$starts$pair_id), ]
+  lk <- s[s$perf_class %in% c("D", "C", "B", "A", "S"), ]
+  p <- lk |> dplyr::arrange(dplyr::desc(event_date), dplyr::desc(class_order)) |>
+    dplyr::group_by(pair_id) |>
+    dplyr::summarise(pair_label = dplyr::first(pair_label), person_1_id = dplyr::first(person_1_id), person_2_id = dplyr::first(person_2_id),
+                     last = max(event_date), perf_class = dplyr::first(perf_class), age_group = dplyr::first(age_group),
+                     n = dplyr::n(), .groups = "drop")
+  # tanzt eine der beiden Personen danach mit anderem Partner weiter, ist die alte Partnerschaft ohnehin beendet
+  pers <- dplyr::bind_rows(dplyr::transmute(s, pid = person_1_id, d = event_date), dplyr::transmute(s, pid = person_2_id, d = event_date)) |>
+    dplyr::group_by(pid) |> dplyr::summarise(dmax = max(d), .groups = "drop")
+  d1 <- pers$dmax[match(p$person_1_id, pers$pid)]; d2 <- pers$dmax[match(p$person_2_id, pers$pid)]
+  p <- p[!(pmax(d1, d2, na.rm = TRUE) > p$last), ]
+  # nur Paare mit vollen Namen (reine Nachnamen-Einträge aus Archiv-Ranglisten sind oft Doppel eines bekannten Paares)
+  teile <- strsplit(p$pair_label, " / ", fixed = TRUE)
+  p <- p[vapply(teile, function(t) length(t) == 2 && all(grepl("\\S\\s+\\S", t)), TRUE), ]
+  p$jahr <- as.integer(format(p$last, "%Y"))
+  gemeldet <- if (NROW(db$meldungen)) unique(stats::na.omit(db$meldungen$pair_id)) else character()
+  p$gemeldet <- p$pair_id %in% gemeldet
+  ord <- function(d) d[order(-match(d$perf_class, c("D", "C", "B", "A", "S")), d$last, decreasing = FALSE), ]
+  list(saison = saison,
+       gefahr = ord(p[p$jahr == saison - 2L, ]) |> dplyr::arrange(dplyr::desc(match(perf_class, c("D", "C", "B", "A", "S"))), dplyr::desc(last)),
+       raus = p[p$jahr == saison - 3L, ] |> dplyr::arrange(dplyr::desc(match(perf_class, c("D", "C", "B", "A", "S"))), dplyr::desc(last)))
 }
 
 # Lang → breit (Ersatz für tidyr::pivot_wider; Spalten in Reihenfolge des Auftretens bzw. der Faktorstufen)
@@ -180,16 +212,10 @@ pivot_wide <- function(df, id, names_from, values_from, fill = NA) {
 }
 
 # Date-Spalten deutsch anzeigen (TT.MM.JJJJ), aber nach dem echten Datum sortieren
-dt_datum <- function(dt) {
-  d <- dt$x$data
-  cols <- names(d)[vapply(d, inherits, logical(1), "Date")]
-  if (!length(cols)) return(dt)
-  DT::formatDate(dt, cols, method = "toLocaleDateString",
-                 params = list("de-DE", list(day = "2-digit", month = "2-digit", year = "numeric")))
-}
+dt_datum <- function(dt) dt   # Datumsspalten zeigt 02_tabellen.R ohnehin als TT.MM.JJJJ und sortiert nach Datum
 
 dt_de <- function(df, ..., pageLength = 10) {
-  DT::datatable(df, rownames = FALSE, filter = getOption("df.dt_filter", "top"), ...,
+  datatable(df, rownames = FALSE, filter = getOption("df.dt_filter", "top"), ...,
                 options = list(pageLength = pageLength, scrollX = TRUE, dom = "lftip",
                                language = DT_DE)) |> dt_datum()
 }
@@ -222,8 +248,8 @@ dt_active <- function(df, pairs, n = 10, dom = "tip") {
     df$Status <- ifelse(dplyr::coalesce(act, FALSE), "aktiv", "")
   }
   col <- which(names(df) == "Status") - 1
-  DT::datatable(df, rownames = FALSE, options = list(pageLength = n, dom = dom, scrollX = TRUE, language = DT_DE,
-    rowCallback = if (length(col)) DT::JS(sprintf("function(r,d){ if(d[%d]==='aktiv'){ $(r).addClass('df-row-active'); } }", col)) else NULL))
+  datatable(df, rownames = FALSE, options = list(pageLength = n, dom = dom, scrollX = TRUE, language = DT_DE,
+    rowCallback = if (length(col)) JS(sprintf("function(r,d){ if(d[%d]==='aktiv'){ $(r).addClass('df-row-active'); } }", col)) else NULL))
 }
 
 # -----------------------------------------------------------------------------

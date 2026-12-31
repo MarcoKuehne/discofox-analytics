@@ -166,7 +166,7 @@ mod_map_ui <- function(id, years) {
         bslib::layout_columns(col_widths = c(6, 6),
           bslib::card(full_screen = TRUE, bslib::card_header("TAF-Paarstarts pro Saison nach Turnierart"), plotlyOutput(ns("trend"), height = "320px")),
           bslib::card(full_screen = TRUE, bslib::card_header("Häufigste TAF-Austragungsorte"), plotlyOutput(ns("venues"), height = "320px"))),
-        bslib::card(bslib::card_header("TAF-Turniere"), DT::DTOutput(ns("table")))),
+        bslib::card(bslib::card_header("TAF-Turniere"), DTOutput(ns("table")))),
       bslib::nav_panel("TAF-Gebiete (N/O/W/S)", value = "gebiete",
         note(shiny::tags$b("TAF-Gebiete:"), " Kennzahlen je Gebiet (Reglement B.9.1) oder je Bundesland – Kartenebene und Kennzahl links wählen."),
         bslib::layout_columns(col_widths = c(7, 5),
@@ -174,11 +174,11 @@ mod_map_ui <- function(id, years) {
           shiny::div(
             shiny::h6(shiny::textOutput(ns("g_title"))),
             plotlyOutput(ns("g_bar"), height = "300px"),
-            DT::DTOutput(ns("g_table")))),
+            DTOutput(ns("g_table")))),
         bslib::card(full_screen = TRUE, bslib::card_header(shiny::textOutput(ns("g_trend_title"), inline = TRUE)),
                     plotlyOutput(ns("g_trend"), height = "320px")),
         bslib::layout_columns(col_widths = c(5, 7),
-          bslib::card(bslib::card_header("Gebietsaufteilung (Reglement 2026, B.9.1)"), DT::DTOutput(ns("g_def")),
+          bslib::card(bslib::card_header("Gebietsaufteilung (Reglement 2026, B.9.1)"), DTOutput(ns("g_def")),
             note("Neben der Vierteilung kennt das Reglement eine Drei- (NNO/W/SSO) und Zweiteilung (NNO/SSO) bei Bedarf. ",
                  "Ältere Zuordnungen sind online nicht belegt; beobachtet: kombinierte NDM/ODM 2024 und 2026, ODM erst ab 2011.")),
           bslib::card(bslib::card_header("Gebietsmeisterschaften: Paarstarts je Jahr"), plotlyOutput(ns("gm_size"), height = "320px")))),
@@ -197,14 +197,14 @@ mod_map_ui <- function(id, years) {
           bslib::card(full_screen = TRUE, bslib::card_header("Kilometer je Saison (Summe aller Paare, Inland)"),
                       plotlyOutput(ns("r_total"), height = "320px"),
                       note("Geschätzte Fahrstrecke hin und zurück. Weniger Turniere und Paare → weniger Kilometer insgesamt."))),
-        bslib::card(bslib::card_header("Fahrten im Detail (ohne Paar-Auswahl: die 500 weitesten)"), DT::DTOutput(ns("r_table")))),
+        bslib::card(bslib::card_header("Fahrten im Detail (ohne Paar-Auswahl: die 500 weitesten)"), DTOutput(ns("r_table")))),
       bslib::nav_panel("IDO-Nationen (international)", value = "nationen",
         note(shiny::tags$b("IDO international:"), " Weltmeisterschaften, Europameisterschaften und World Cups Discofox nach Nation – getrennt von den nationalen TAF-Auswertungen."),
         bslib::layout_columns(col_widths = c(7, 5),
           plotlyOutput(ns("n_map"), height = "600px"),
           shiny::div(shiny::h6(shiny::textOutput(ns("n_title"))), plotlyOutput(ns("n_bar"), height = "560px"))),
         bslib::layout_columns(col_widths = c(6, 6),
-          bslib::card(full_screen = TRUE, bslib::card_header("IDO-Medaillenspiegel Discofox"), DT::DTOutput(ns("n_medals"))),
+          bslib::card(full_screen = TRUE, bslib::card_header("IDO-Medaillenspiegel Discofox"), DTOutput(ns("n_medals"))),
           bslib::card(full_screen = TRUE, bslib::card_header("IDO-Medaillen je Jahr – Top-Nationen"), plotlyOutput(ns("n_trend"), height = "360px"))),
         note("Medaillen = Paarwettbewerbe; Jack & Jill zählt bei Starts mit. Nation = vom Paar gemeldete Nation; Schreibweisen vereinheitlicht."))
     )
@@ -350,14 +350,14 @@ mod_map_server <- function(id, db) {
                            text = ~paste0(year, ": ", fkm(km), " km · ", fahrten, " Fahrten · ", paare, " Paare"), hoverinfo = "text", textposition = "none")
       plotly_base(p, xaxis = list(title = "", dtick = 2), yaxis = list(title = "km (hin + zurück)"))
     })
-    output$r_table <- DT::renderDT({
+    output$r_table <- renderDT({
       x <- rp(); shiny::req(nrow(x) > 0)
       einzel <- nzchar(input$r_pair %||% "")
       x <- x |> dplyr::arrange(dplyr::desc(event_date))
       if (!einzel) x <- utils::head(x |> dplyr::arrange(dplyr::desc(km_luftlinie)), 500)   # alle Paare: die 500 weitesten Fahrten
       x |> dplyr::transmute(Datum = as.Date(event_date), Paar = pair_label, Turnier = event_title, Ort = city, ab = heimat,
                             `km einfach` = km_luftlinie, `km hin+zurück ≈` = km_fahrt, Ausland = ifelse(ausland, "ja", "")) |>
-        DT::datatable(rownames = FALSE, options = list(pageLength = 10, scrollX = TRUE,
+        datatable(rownames = FALSE, options = list(pageLength = 10, scrollX = TRUE,
                       language = list(search = "Suche:", info = "_START_–_END_ von _TOTAL_", paginate = list(previous = "‹", `next` = "›")))) |>
         dt_datum()
     })
@@ -435,7 +435,7 @@ mod_map_server <- function(id, db) {
                            hovertemplate = "%{y}: %{x} Turniere<extra></extra>")
       plotly_base(p, xaxis = list(title = "Turniere", gridcolor = INK$grid), yaxis = list(title = ""), margin = list(l = 140))
     })
-    output$table <- DT::renderDT({
+    output$table <- renderDT({
       ev() |> dplyr::arrange(dplyr::desc(date_from)) |>
         dplyr::transmute(Datum = date_from, Verband = federation, Art = main_code, Turnier = event_title, Ort = city,
                          Halle = venue, Ausrichter = organizer, Paare = n_pairs, Wettbewerbe = n_competitions,
@@ -509,14 +509,14 @@ mod_map_server <- function(id, db) {
       xr <- if (input$g_metric == "elo_top10") list(title = "", range = c(1400, max(d$value) + 40), gridcolor = INK$grid) else list(title = "", range = c(0, max(d$value) * 1.15), gridcolor = INK$grid)
       plotly_base(p, xaxis = xr, yaxis = list(title = ""), margin = list(l = 150, r = 30), showlegend = FALSE)
     })
-    output$g_table <- DT::renderDT({
+    output$g_table <- renderDT({
       s <- st() |> dplyr::filter(federation != "IDO", start_type == "Paar", !is.na(home_region))
       s |> dplyr::group_by(Gebiet = home_region) |>
         dplyr::summarise(`Paare gesamt` = dplyr::n_distinct(pair_id), `davon aktiv` = dplyr::n_distinct(pair_id[year >= input$years[2] - 1]), Starts = dplyr::n(),
                          `DM-Medaillen` = sum(event_code == "DM" & podium, na.rm = TRUE),
                          `Gebietstitel` = sum(region_title, na.rm = TRUE),
                          `Ø Leistungsindex` = sprintf("%.0f %%", 100 * mean(rel_place, na.rm = TRUE)), .groups = "drop") |>
-        DT::datatable(rownames = FALSE, options = list(dom = "t", scrollX = TRUE))
+        datatable(rownames = FALSE, options = list(dom = "t", scrollX = TRUE))
     })
     output$g_trend <- renderPlotly({
       d <- region_metric(st(), "region", input$g_metric, by_year = TRUE)
@@ -535,7 +535,7 @@ mod_map_server <- function(id, db) {
       plotly_base(p, barmode = "stack", bargap = 0.15, xaxis = list(title = "", dtick = 2),
                   yaxis = list(title = g_lab(), gridcolor = INK$grid), legend = list(orientation = "h", y = -0.2))
     })
-    output$g_def <- DT::renderDT(DT::datatable(GEBIETE, rownames = FALSE, options = list(dom = "t", scrollX = TRUE)))
+    output$g_def <- renderDT(datatable(GEBIETE, rownames = FALSE, options = list(dom = "t", scrollX = TRUE)))
     output$gm_size <- renderPlotly({
       x <- st() |> dplyr::filter(!is.na(title_region), start_type == "Paar") |> dplyr::count(year, title_region)
       shiny::validate(shiny::need(nrow(x) > 0, "Keine Gebietsmeisterschaften in der Auswahl."))
@@ -602,14 +602,14 @@ mod_map_server <- function(id, db) {
                            text = ~fmt_val(value, input$n_metric), textposition = "outside", cliponaxis = FALSE, hovertemplate = "%{y}: %{text}<extra></extra>")
       plotly_base(p, xaxis = list(title = "", gridcolor = INK$grid), yaxis = list(title = ""), margin = list(l = 110), showlegend = FALSE)
     })
-    output$n_medals <- DT::renderDT({
+    output$n_medals <- renderDT({
       ido() |> dplyr::filter(start_type == "Paar") |> dplyr::group_by(nation) |>
         dplyr::summarise(Gold = sum(place_num == 1, na.rm = TRUE), Silber = sum(place_num == 2, na.rm = TRUE),
                          Bronze = sum(place_num == 3, na.rm = TRUE), Starts = dplyr::n(), Paare = dplyr::n_distinct(pair_id), .groups = "drop") |>
         dplyr::left_join(NATION_INFO |> dplyr::select(nation, land), by = "nation") |>
         dplyr::mutate(Nation = dplyr::coalesce(land, nation)) |> dplyr::arrange(dplyr::desc(Gold), dplyr::desc(Silber), dplyr::desc(Bronze)) |>
         dplyr::transmute(Nation, Gold, Silber, Bronze, Gesamt = Gold + Silber + Bronze, Starts, Paare) |>
-        DT::datatable(rownames = FALSE, options = list(dom = "tp", pageLength = 12, scrollX = TRUE, language = DT_DE))
+        datatable(rownames = FALSE, options = list(dom = "tp", pageLength = 12, scrollX = TRUE, language = DT_DE))
     })
     output$n_trend <- renderPlotly({
       d <- ido() |> dplyr::filter(podium, start_type == "Paar") |> dplyr::count(year, nation)

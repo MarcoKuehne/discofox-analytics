@@ -29,10 +29,10 @@ mod_person_ui <- function(id, years) {
     bslib::card(full_screen = TRUE, bslib::card_header("Tanzkarriere nach Partner/in"),
                 plotlyOutput(ns("timeline"), height = "500px")),
     bslib::layout_columns(col_widths = c(7, 5),
-      bslib::card(bslib::card_header("Partnerschaften"), DT::DTOutput(ns("partners")),
+      bslib::card(bslib::card_header("Partnerschaften"), DTOutput(ns("partners")),
                   shiny::uiOutput(ns("open_pair"))),
       bslib::card(bslib::card_header("Starts je Saison und Partner"), plotlyOutput(ns("seasons"), height = "320px"))),
-    bslib::card(full_screen = TRUE, bslib::card_header("Alle Starts"), DT::DTOutput(ns("table")))
+    bslib::card(full_screen = TRUE, bslib::card_header("Alle Starts"), DTOutput(ns("table")))
   )
 }
 
@@ -141,14 +141,14 @@ mod_person_server <- function(id, db, parent_session = NULL) {
         dplyr::left_join(db$pairs |> dplyr::select(pair_id, elo_peak, active), by = "pair_id") |>
         dplyr::arrange(d0)
     })
-    output$partners <- DT::renderDT({
+    output$partners <- renderDT({
       pt <- part()
       tab <- pt |> dplyr::transmute(Partner = partner, Zeitraum = paste0(von, ifelse(bis > von, paste0("–", bis), "")), Starts, Siege, Podien,
                                     `höchste Klasse` = dplyr::coalesce(Klasse, "–"), `Ø Index` = paste0(Index, " %"),
                                     `Elo Spitze` = round(elo_peak), Status = ifelse(dplyr::coalesce(active, FALSE), "aktiv", "beendet"))
-      DT::datatable(tab, rownames = FALSE, selection = "single",
+      datatable(tab, rownames = FALSE, selection = "single",
                     options = list(dom = "t", pageLength = 50, scrollX = TRUE, language = DT_DE,
-                                   rowCallback = DT::JS("function(r,d){ if(d[8]==='aktiv'){ $(r).addClass('df-row-active'); } }")))
+                                   rowCallback = JS("function(r,d){ if(d[8]==='aktiv'){ $(r).addClass('df-row-active'); } }")))
     })
     output$open_pair <- shiny::renderUI({
       if (is.null(parent_session)) return(NULL)
@@ -176,7 +176,7 @@ mod_person_server <- function(id, db, parent_session = NULL) {
                   legend = list(orientation = "h", y = -0.25))
     })
 
-    output$table <- DT::renderDT({
+    output$table <- renderDT({
       x() |> dplyr::arrange(dplyr::desc(event_date)) |>
         dplyr::transmute(Datum = event_date, Partner = partner, Turnier = event_label, Veranstaltung = event_title, Ort = city,
                          Altersgruppe = age_group, Klasse = perf_class, Platz = place_num, Feld = field_size, Verein = club,

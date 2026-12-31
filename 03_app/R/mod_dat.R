@@ -38,25 +38,25 @@ mod_dat_ui <- function(id) {
         bslib::layout_columns(col_widths = c(7, 5),
           bslib::card(full_screen = TRUE, bslib::card_header("Discofox-Starts im DAT je Jahr und Startklasse"), plotlyOutput(ns("years"), height = "330px")),
           bslib::card(bslib::card_header("Austragungsorte"), plotlyOutput(ns("cities"), height = "330px"))),
-        bslib::card(bslib::card_header("Turniere mit Discofox"), DT::DTOutput(ns("events")))),
+        bslib::card(bslib::card_header("Turniere mit Discofox"), DTOutput(ns("events")))),
       bslib::nav_panel("Klassen & Turnierordnung",
         bslib::layout_columns(col_widths = c(6, 6),
           bslib::card(bslib::card_header("Startklassen, Reihen und Altersklassen (DAT-TO 08/2026, Kap. 8)"), shiny::uiOutput(ns("rules"))),
-          bslib::card(bslib::card_header("Vergleich mit der TAF"), DT::DTOutput(ns("compare")),
+          bslib::card(bslib::card_header("Vergleich mit der TAF"), DTOutput(ns("compare")),
                       note("Die Systeme lassen sich nicht 1:1 umrechnen – deshalb keine gemeinsame Wertung. ",
                            "Ältere DAT-Ergebnisse (vor 2024) nutzen teils andere Altersklassen-Bezeichnungen (z. B. „H3“, „AK2“)."))),
-        bslib::card(bslib::card_header("Beobachtete Klassen in den Ergebnislisten"), DT::DTOutput(ns("observed")))),
+        bslib::card(bslib::card_header("Beobachtete Klassen in den Ergebnislisten"), DTOutput(ns("observed")))),
       bslib::nav_panel("TAF ↔ DAT",
         note("Tänzerinnen und Tänzer, die in beiden Verbänden starten. Abgleich über dieselben Namensschlüssel wie in der übrigen App (inkl. Namensänderungen)."),
         shiny::uiOutput(ns("both_kpis")),
         bslib::layout_columns(col_widths = c(5, 7),
           bslib::card(bslib::card_header("Doppelstarter je Jahr"), plotlyOutput(ns("both_year"), height = "320px")),
           bslib::card(bslib::card_header("Höchste Klasse: TAF vs. DAT"), plotlyOutput(ns("both_cls"), height = "320px"))),
-        bslib::card(bslib::card_header("Personen in TAF/IDO und DAT"), DT::DTOutput(ns("both_table")))),
+        bslib::card(bslib::card_header("Personen in TAF/IDO und DAT"), DTOutput(ns("both_table")))),
       bslib::nav_panel("DAT-Meister",
         note("Siege in DAT-Meisterschaften. Als DAT-Meistertitel zählt nur die Deutsche DAT-Meisterschaft; Landesmeisterschaften sind getrennt ausgewiesen (wie Gebietsmeister bei der TAF). Titelbezeichnung laut DAT-TO z. B. „Deutscher Meister 2025 DAT SL M-Reihe“."),
-        DT::DTOutput(ns("champs"))),
-      bslib::nav_panel("Alle Ergebnisse", DT::DTOutput(ns("all")))
+        DTOutput(ns("champs"))),
+      bslib::nav_panel("Alle Ergebnisse", DTOutput(ns("all")))
     )
   )
 }
@@ -96,7 +96,7 @@ mod_dat_server <- function(id, db) {
                            text = ~n, textposition = "outside", cliponaxis = FALSE, hovertemplate = "%{y}: %{x} Turniere<extra></extra>")
       plotly_base(p, xaxis = list(title = "Turniere", gridcolor = INK$grid), yaxis = list(title = ""), margin = list(l = 140, r = 30))
     })
-    output$events <- DT::renderDT({
+    output$events <- renderDT({
       d |> dplyr::group_by(Datum = event_date, Turnier = sub(" am .*$", "", event), Ort = city) |>
         dplyr::summarise(Wettbewerbe = dplyr::n_distinct(source_url), Paare = dplyr::n_distinct(pair_id),
                          Klassen = paste(intersect(names(DAT_LEVEL_COL), unique(level)), collapse = ", "),
@@ -119,7 +119,7 @@ mod_dat_server <- function(id, db) {
       "Alle Paarkonstellationen erlaubt; freie Kleiderordnung.</p>",
       "<h6>Titel</h6><p>z. B. „Deutscher Meister 20XX DAT SL M-Reihe“, „Landesmeister NRW 20XX SL M-Reihe“.</p>",
       '<p><a href="', DAT_TO_URL, '" target="_blank">DAT-Turnierordnung (PDF, Stand 08/2026)</a></p>')))
-    output$compare <- DT::renderDT({
+    output$compare <- renderDT({
       tibble::tribble(~Aspekt, ~TAF, ~DAT,
         "Leistungsklassen", "C · B · A · S (+ Kür)", "HobbyLeague · Rising Star · SupaLeague (+ Kür, J&J)",
         "Feinere Stufung", "–", "M-, A-, B-Reihe je Startklasse",
@@ -128,9 +128,9 @@ mod_dat_server <- function(id, db) {
         "Aufstieg", "Punkte + Platzierungen (Reglement F.2)", "Empfehlung nach Platzierungen, Hochwerten in der Sichtung",
         "International", "IDO-WM/EM/World Cup", "keine Anbindung an IDO",
         "Regionale Titel", "Gebietsmeisterschaften N/O/W/S", "Landesmeisterschaften, Westdeutsche DAT-Meisterschaft") |>
-        DT::datatable(rownames = FALSE, options = list(dom = "t", scrollX = TRUE))
+        datatable(rownames = FALSE, options = list(dom = "t", scrollX = TRUE))
     })
-    output$observed <- DT::renderDT({
+    output$observed <- renderDT({
       d |> dplyr::group_by(Startklasse = level, Reihe = reihe, Altersklassen = ak) |>
         dplyr::summarise(Starts = dplyr::n(), Jahre = paste0(min(year), "–", max(year)), Beispiel = dplyr::first(comp_sub), .groups = "drop") |>
         dplyr::arrange(dplyr::desc(Starts)) |> dt_de(pageLength = 10)
@@ -183,20 +183,20 @@ mod_dat_server <- function(id, db) {
       plotly_base(p, barmode = "stack", xaxis = list(title = "höchste TAF-Klasse"), yaxis = list(title = "Personen", gridcolor = INK$grid),
                   legend = list(orientation = "h", y = -0.25))
     })
-    output$both_table <- DT::renderDT({
+    output$both_table <- renderDT({
       both_r() |> dplyr::arrange(dplyr::desc(dat_starts)) |>
         dplyr::transmute(Name = name, `TAF/IDO Jahre` = taf_years, `TAF Starts` = taf_starts, `TAF höchste Klasse` = taf_best,
                          `TAF Meistertitel` = taf_titles, `DAT Jahre` = paste0(dat_von, ifelse(dat_bis > dat_von, paste0("–", dat_bis), "")),
                          `DAT Starts` = dat_starts, `DAT höchste Startklasse` = dat_best, `DAT-Meistertitel` = dat_titles) |>
         dt_de(pageLength = 10)
     })
-    output$champs <- DT::renderDT({
+    output$champs <- renderDT({
       d |> dplyr::filter(title_event | regional_title, win) |> dplyr::arrange(dplyr::desc(event_date)) |>
         dplyr::transmute(Jahr = year, Titel = ifelse(title_event, "Deutscher DAT-Meister", "Landesmeister (DAT)"), Meisterschaft = sub(" am .*$", "", event), Wettbewerb = comp_sub, Startklasse = level, Reihe = reihe,
                          Sieger = pair_label, Feld = field_size, `auch TAF/IDO` = ifelse(in_taf_1 | in_taf_2, "ja", "")) |>
         dt_de(pageLength = 10)
     })
-    output$all <- DT::renderDT({
+    output$all <- renderDT({
       d |> dplyr::arrange(dplyr::desc(event_date), comp, place) |>
         dplyr::transmute(Datum = event_date, Turnier = sub(" am .*$", "", event), Ort = city, Wettbewerb = comp_sub, Startklasse = level,
                          Reihe = reihe, AK = ak, Platz = place, Feld = field_size, Paar = pair_label, Institution = institution,

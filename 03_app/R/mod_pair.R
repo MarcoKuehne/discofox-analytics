@@ -52,11 +52,11 @@ mod_pair_ui <- function(id, years) {
       bslib::card(full_screen = TRUE, bslib::card_header("Elo-Rating im Zeitverlauf"),
                   plotlyOutput(ns("elo"), height = "300px"),
                   shiny::uiOutput(ns("elo_info"))),
-      bslib::card(bslib::card_header("Häufigste Gegner (gleicher Wettbewerb)"), DT::DTOutput(ns("rivals")))
+      bslib::card(bslib::card_header("Häufigste Gegner (gleicher Wettbewerb)"), DTOutput(ns("rivals")))
     ),
     bslib::layout_columns(col_widths = c(6, 6),
-      bslib::card(bslib::card_header("Saisonbilanz"), DT::DTOutput(ns("seasons"))),
-      bslib::card(bslib::card_header("Laufbahn: Klassen & Vereine"), DT::DTOutput(ns("career")))
+      bslib::card(bslib::card_header("Saisonbilanz"), DTOutput(ns("seasons"))),
+      bslib::card(bslib::card_header("Laufbahn: Klassen & Vereine"), DTOutput(ns("career")))
     ),
     bslib::card(full_screen = TRUE,
       bslib::card_header(class = "d-flex justify-content-between align-items-center flex-wrap gap-2", "Reisewege: Vereinsort → Turnierort",
@@ -64,11 +64,11 @@ mod_pair_ui <- function(id, years) {
       shiny::uiOutput(ns("travel_kpis")),
       bslib::layout_columns(col_widths = c(7, 5),
         plotlyOutput(ns("travel_years"), height = "260px"),
-        shiny::div(class = "df-compact", DT::DTOutput(ns("travel_far")))),
+        shiny::div(class = "df-compact", DTOutput(ns("travel_far")))),
       note("Start = Ort des Vereins, für den das Paar beim jeweiligen Turnier gemeldet war (nicht der Wohnort). ",
            "Eine Fahrt je Turnierwochenende und Ort – Doppel- und Dreifachstarts zählen einmal. Fahrstrecke geschätzt: hin und zurück, Luftlinie × 1,3. ",
            "Auslandsturniere (meist Flug) nur mit Schalter, dann hell markiert. Karte aller Strecken: Reiter Karte → Reisewege.")),
-    bslib::card(full_screen = TRUE, bslib::card_header("Alle Starts"), DT::DTOutput(ns("table")))
+    bslib::card(full_screen = TRUE, bslib::card_header("Alle Starts"), DTOutput(ns("table")))
   )
 }
 
@@ -273,7 +273,7 @@ mod_pair_server <- function(id, db, default_pair) {
                   margin = list(l = 50, r = 10, t = 10, b = 10))
     })
 
-    output$rivals <- DT::renderDT({
+    output$rivals <- renderDT({
       x <- db$starts |> dplyr::filter(pair_id == input$pair, start_type == "Paar", !is.na(place_num))
       o <- db$starts |> dplyr::filter(competition_id %in% x$competition_id, pair_id != input$pair,
                                       start_type == "Paar", !is.na(place_num)) |>
@@ -284,10 +284,10 @@ mod_pair_server <- function(id, db, default_pair) {
                          `hinten` = sum(place_num > rival_place), .groups = "drop") |>
         dplyr::mutate(Bilanz = paste0(round(100 * vorn / Duelle), " %")) |>
         dplyr::arrange(dplyr::desc(Duelle)) |> utils::head(50)
-      DT::datatable(r, rownames = FALSE, options = list(pageLength = 8, dom = "tip", scrollX = TRUE))
+      datatable(r, rownames = FALSE, options = list(pageLength = 8, dom = "tip", scrollX = TRUE))
     })
 
-    output$seasons <- DT::renderDT({
+    output$seasons <- renderDT({
       main() |> dplyr::filter(start_type == "Paar") |>
         dplyr::group_by(Jahr = year, Altersgruppe = age_group) |>
         dplyr::summarise(Klasse = paste(setdiff(unique(stats::na.omit(perf_class)), "IDO"), collapse = "→"),
@@ -295,7 +295,7 @@ mod_pair_server <- function(id, db, default_pair) {
                          `Bester Platz` = suppressWarnings(min(place_num, na.rm = TRUE)),
                          `Ø Index` = paste0(round(100 * mean(rel_place, na.rm = TRUE)), " %"), .groups = "drop") |>
         dplyr::arrange(dplyr::desc(Jahr)) |>
-        DT::datatable(rownames = FALSE, options = list(pageLength = 10, dom = "tip", scrollX = TRUE))
+        datatable(rownames = FALSE, options = list(pageLength = 10, dom = "tip", scrollX = TRUE))
     })
 
     # ---- Reisewege ----
@@ -332,16 +332,16 @@ mod_pair_server <- function(id, db, default_pair) {
       plotly_base(p, barmode = "stack", xaxis = list(title = "", dtick = 2), yaxis = list(title = "km (hin + zurück, geschätzt)"),
                   legend = list(orientation = "h", y = -0.2))
     })
-    output$travel_far <- DT::renderDT({
+    output$travel_far <- renderDT({
       r <- travel(); shiny::req(!is.null(r), nrow(r) > 0)
       r |> dplyr::arrange(dplyr::desc(km_luftlinie)) |> utils::head(10) |>
         dplyr::transmute(Datum = as.Date(event_date), Turnier = event_title, Ort = city, ab = heimat, km = km_luftlinie) |>
-        DT::datatable(rownames = FALSE, colnames = c("Datum", "Weiteste Turniere", "Ort", "ab", "km (Luftlinie)"),
+        datatable(rownames = FALSE, colnames = c("Datum", "Weiteste Turniere", "Ort", "ab", "km (Luftlinie)"),
                       options = list(pageLength = 10, dom = "t", scrollX = TRUE, order = list(list(4, "desc")))) |>
         dt_datum()
     })
 
-    output$career <- DT::renderDT({
+    output$career <- renderDT({
       x <- main() |> dplyr::filter(start_type == "Paar", federation == "TAF", !is.na(perf_class))
       x |> dplyr::group_by(Altersgruppe = age_group, Klasse = perf_class) |>
         dplyr::summarise(d0 = min(event_date), d1 = max(event_date),
@@ -349,11 +349,11 @@ mod_pair_server <- function(id, db, default_pair) {
                          .groups = "drop") |>
         dplyr::arrange(d0) |> dplyr::mutate(`erster Start` = as.Date(d0), `letzter Start` = as.Date(d1)) |>
         dplyr::select(Altersgruppe, Klasse, `erster Start`, `letzter Start`, Starts, Verein) |>
-        DT::datatable(rownames = FALSE, options = list(pageLength = 10, dom = "tip", scrollX = TRUE)) |>
+        datatable(rownames = FALSE, options = list(pageLength = 10, dom = "tip", scrollX = TRUE)) |>
         dt_datum()
     })
 
-    output$table <- DT::renderDT({
+    output$table <- renderDT({
       dat() |> dplyr::arrange(dplyr::desc(event_date)) |>
         dplyr::transmute(Datum = event_date, Paar = pair_label, Verband = federation, Turnier = event_label,
                          Veranstaltung = event_title, Ort = city, Wettbewerb = start_type, Altersgruppe = age_group,

@@ -17,8 +17,8 @@ mod_hof_ui <- function(id, years) {
           shiny::checkboxGroupInput(ns("t_class"), "Klasse / Wettbewerb", c("S","A","B","C","D","Kür","Formation","ohne Klasse" = "none"),
                                     selected = c("S"), inline = TRUE),
           note("Titel = Platz 1 im jeweiligen Wettbewerb. Meisterschaften vor 2008 stammen aus Archiven: alte TAF-Datenbank (2004), discofox.de und discofox-turnierinfo.de (2001–2008) – noch lückenhaft (u. a. DM 2005–2007).")),
-        bslib::card(bslib::card_header("Ranking nach Titeln"), DT::DTOutput(ns("t_rank"))),
-        bslib::card(bslib::card_header("Ehrentafel: Sieger je Jahr"), DT::DTOutput(ns("t_roll")))
+        bslib::card(bslib::card_header("Ranking nach Titeln"), DTOutput(ns("t_rank"))),
+        bslib::card(bslib::card_header("Ehrentafel: Sieger je Jahr"), DTOutput(ns("t_roll")))
       )),
     bslib::nav_panel("TAF – Ranglisten",
       bslib::layout_sidebar(fillable = FALSE,
@@ -34,9 +34,9 @@ mod_hof_ui <- function(id, years) {
                "steht in beiden Ranglisten. Berechnet aus den Ergebnislisten – geprüft gegen die TAF-Ranglisten 2024/25 (98 % identisch). ",
                "Vor 2008 nur soweit Ergebnislisten erhalten sind (Archiv) – Jahressummen dort unvollständig.")),
         bslib::layout_columns(col_widths = c(6, 6),
-          bslib::card(bslib::card_header("Ewige Rangliste (Summe aller Punkte)"), DT::DTOutput(ns("rl_life"))),
-          bslib::card(bslib::card_header("Meiste Ranglistensiege"), DT::DTOutput(ns("rl_wins")))),
-        bslib::card(bslib::card_header("Ranglistensieger je Jahr"), DT::DTOutput(ns("rl_roll")))
+          bslib::card(bslib::card_header("Ewige Rangliste (Summe aller Punkte)"), DTOutput(ns("rl_life"))),
+          bslib::card(bslib::card_header("Meiste Ranglistensiege"), DTOutput(ns("rl_wins")))),
+        bslib::card(bslib::card_header("Ranglistensieger je Jahr"), DTOutput(ns("rl_roll")))
       )),
     bslib::nav_panel("TAF – Gebietsmeister (N/O/W/S)",
       bslib::layout_sidebar(fillable = FALSE,
@@ -57,9 +57,9 @@ mod_hof_ui <- function(id, years) {
           bslib::nav_panel("Top 15 (Grafik)",
             plotlyOutput(ns("g_top"), height = "520px"),
             note("Balken = Titel je Paar, Farbe = Gebiet. Mauszeiger auf einen Balken zeigt die Jahre.")),
-          bslib::nav_panel("Alle Paare (Tabelle)", shiny::div(class = "df-compact", DT::DTOutput(ns("g_rank")))),
+          bslib::nav_panel("Alle Paare (Tabelle)", shiny::div(class = "df-compact", DTOutput(ns("g_rank")))),
           bslib::nav_panel("Titel je Gebiet & Altersgruppe", plotlyOutput(ns("g_plot"), height = "380px"))),
-        bslib::card(bslib::card_header("Ehrentafel Gebietsmeister (alle Titel einzeln)"), shiny::div(class = "df-compact", DT::DTOutput(ns("g_roll"))))
+        bslib::card(bslib::card_header("Ehrentafel Gebietsmeister (alle Titel einzeln)"), shiny::div(class = "df-compact", DTOutput(ns("g_roll"))))
       )),
     bslib::nav_panel("IDO – WM / EM / World Cup",
       bslib::layout_sidebar(fillable = FALSE, 
@@ -76,22 +76,22 @@ mod_hof_ui <- function(id, years) {
           note("Quelle: IDO Results Archive (2007–) + discofox.de-Archiv (EM 2001, WM 2005). 2020, 2021 und 2023 fanden laut Archiv keine Discofox-WM/EM statt bzw. sind nicht gelistet.")),
         bslib::layout_columns(col_widths = c(6, 6),
           bslib::card(full_screen = TRUE, bslib::card_header("Medaillenspiegel nach Nation"), plotlyOutput(ns("i_medal_plot"), height = "360px")),
-          bslib::card(bslib::card_header("Nationenwertung"), DT::DTOutput(ns("i_nations")))),
-        bslib::card(bslib::card_header("Paare mit IDO-Medaillen"), DT::DTOutput(ns("i_pairs"))),
-        bslib::card(bslib::card_header("Ehrentafel IDO-Sieger"), DT::DTOutput(ns("i_roll")))
+          bslib::card(bslib::card_header("Nationenwertung"), DTOutput(ns("i_nations")))),
+        bslib::card(bslib::card_header("Paare mit IDO-Medaillen"), DTOutput(ns("i_pairs"))),
+        bslib::card(bslib::card_header("Ehrentafel IDO-Sieger"), DTOutput(ns("i_roll")))
       )),
     bslib::nav_panel("Rekorde",
       note(shiny::span(class = "df-badge df-badge-on", "aktiv"), " = Paar ist in den letzten 24 Monaten gestartet – Starts und Elo können noch wachsen. Gilt für alle Tabellen der Hall of Fame."),
       bslib::layout_columns(col_widths = c(6, 6),
-        bslib::card(bslib::card_header("Meiste Starts"), DT::DTOutput(ns("r_starts"))),
-        bslib::card(bslib::card_header("Höchstes Elo (Spitzenwert)"), DT::DTOutput(ns("r_elo")))),
+        bslib::card(bslib::card_header("Meiste Starts"), DTOutput(ns("r_starts"))),
+        bslib::card(bslib::card_header("Höchstes Elo (Spitzenwert)"), DTOutput(ns("r_elo")))),
       bslib::layout_columns(col_widths = c(6, 6),
-        bslib::card(bslib::card_header("Längste Karrieren als Paar"), DT::DTOutput(ns("r_long"))),
-        bslib::card(bslib::card_header("Größte Turniere"), DT::DTOutput(ns("r_big")))),
+        bslib::card(bslib::card_header("Längste Karrieren als Paar"), DTOutput(ns("r_long"))),
+        bslib::card(bslib::card_header("Größte Turniere"), DTOutput(ns("r_big")))),
       bslib::layout_columns(col_widths = c(6, 6),
-        bslib::card(bslib::card_header("Mehrfachstarter: meiste Turniertage mit 3+ Wettbewerben"), DT::DTOutput(ns("r_multi"))),
-        bslib::card(bslib::card_header("Meiste Wettbewerbe an einem Turniertag"), DT::DTOutput(ns("r_multi_max")))),
-      bslib::card(bslib::card_header("Vielfahrer: meiste Kilometer zu Turnieren in Deutschland"), DT::DTOutput(ns("r_travel")),
+        bslib::card(bslib::card_header("Mehrfachstarter: meiste Turniertage mit 3+ Wettbewerben"), DTOutput(ns("r_multi"))),
+        bslib::card(bslib::card_header("Meiste Wettbewerbe an einem Turniertag"), DTOutput(ns("r_multi_max")))),
+      bslib::card(bslib::card_header("Vielfahrer: meiste Kilometer zu Turnieren in Deutschland"), DTOutput(ns("r_travel")),
         note("Geschätzte Fahrstrecke hin und zurück (Luftlinie × 1,3) vom Ort des Vereins, für den das Paar jeweils startete, zum Turnierort – ",
              "eine Fahrt je Turnierwochenende, Doppelstarts zählen einmal. Gezählt werden nur Turniere in Deutschland (Auto/Bahn); ",
              "Auslandsturniere (meist Flug) stehen getrennt daneben. Ø = mittlere einfache Entfernung. ",
@@ -110,7 +110,7 @@ mod_hof_server <- function(id, db) {
                                      rl_class %in% input$rl_class, age_group %in% input$rl_age)
     })
     lab_list <- function(age, cls) paste0(sub("Adult ", "Erw. ", age), " · ", cls)
-    output$rl_life <- DT::renderDT({
+    output$rl_life <- renderDT({
       x <- rl(); shiny::validate(shiny::need(nrow(x) > 0, "Keine Einträge."))
       if (input$rl_who == "person") {
         pp <- db$pairs |> dplyr::select(pair_id, person_1_id, person_2_id)
@@ -125,8 +125,8 @@ mod_hof_server <- function(id, db) {
           dplyr::transmute(Rang = dplyr::row_number(), Person = name, Punkte, Jahre, Turniere, Ranglistensiege, Partner,
                            Status = ifelse(aktiv, "aktiv", ""))
         col <- which(names(x) == "Status") - 1
-        return(DT::datatable(x, rownames = FALSE, options = list(pageLength = 10, dom = "tip", scrollX = TRUE, language = DT_DE,
-          rowCallback = DT::JS(sprintf("function(r,d){ if(d[%d]==='aktiv'){ $(r).addClass('df-row-active'); } }", col)))))
+        return(datatable(x, rownames = FALSE, options = list(pageLength = 10, dom = "tip", scrollX = TRUE, language = DT_DE,
+          rowCallback = JS(sprintf("function(r,d){ if(d[%d]==='aktiv'){ $(r).addClass('df-row-active'); } }", col)))))
       }
       x |> dplyr::group_by(pair_id, Paar = pair_label) |>
         dplyr::summarise(Punkte = sum(points), Jahre = dplyr::n_distinct(year), Turniere = sum(n_turniere),
@@ -134,14 +134,14 @@ mod_hof_server <- function(id, db) {
         dplyr::arrange(dplyr::desc(Punkte)) |> utils::head(200) |>
         dplyr::transmute(Rang = dplyr::row_number(), Paar, Punkte, Jahre, Turniere, `RL-Siege` = Ranglistensiege) |> small()
     })
-    output$rl_wins <- DT::renderDT({
+    output$rl_wins <- renderDT({
       x <- rl() |> dplyr::filter(rank == 1); shiny::validate(shiny::need(nrow(x) > 0, "Keine Ranglistensieger im Filter."))
       x |> dplyr::group_by(Paar = pair_label) |>
         dplyr::summarise(Siege = dplyr::n(), Jahre = paste(sort(unique(year)), collapse = ", "),
                          Listen = paste(sort(unique(lab_list(age_group, rl_class))), collapse = ", "), .groups = "drop") |>
         dplyr::arrange(dplyr::desc(Siege)) |> small()
     })
-    output$rl_roll <- DT::renderDT({
+    output$rl_roll <- renderDT({
       x <- rl(); shiny::validate(shiny::need(nrow(x) > 0, "Keine Einträge."))
       x |> dplyr::filter(rank <= 3) |>
         dplyr::mutate(Liste = lab_list(age_group, rl_class), txt = paste0(pair_label, " (", points, ")")) |>
@@ -149,7 +149,7 @@ mod_hof_server <- function(id, db) {
         dplyr::summarise(`1.` = paste(txt[rank == 1], collapse = " / "), `2.` = paste(txt[rank == 2], collapse = " / "),
                          `3.` = paste(txt[rank == 3], collapse = " / "), Paare = dplyr::first(n_paare), .groups = "drop") |>
         dplyr::arrange(dplyr::desc(Jahr), Liste) |>
-        DT::datatable(rownames = FALSE, options = list(pageLength = 10, dom = "tip", scrollX = TRUE, language = DT_DE))
+        datatable(rownames = FALSE, options = list(pageLength = 10, dom = "tip", scrollX = TRUE, language = DT_DE))
     })
 
     # ---- Mehrfachstarts (mehrere Wettbewerbe am selben Turniertag) ----
@@ -157,12 +157,12 @@ mod_hof_server <- function(id, db) {
       dplyr::group_by(pair_id, pair_label, event_date, event_title) |>
       dplyr::summarise(k = dplyr::n_distinct(paste(age_group, perf_class)),
                        was = paste(sort(unique(paste(sub("Adult ", "Erw. ", age_group), dplyr::coalesce(perf_class, "")))), collapse = " + "), .groups = "drop"))
-    output$r_multi <- DT::renderDT(small(multi() |> dplyr::filter(k >= 3) |> dplyr::group_by(Paar = pair_label) |>
+    output$r_multi <- renderDT(small(multi() |> dplyr::filter(k >= 3) |> dplyr::group_by(Paar = pair_label) |>
       dplyr::summarise(`Turniertage mit 3+` = dplyr::n(), `davon 4+` = sum(k >= 4), `Doppelstarts (2)` = NA_integer_, .groups = "drop") |>
       dplyr::left_join(multi() |> dplyr::filter(k == 2) |> dplyr::count(Paar = pair_label, name = "d2"), by = "Paar") |>
       dplyr::mutate(`Doppelstarts (2)` = dplyr::coalesce(d2, 0L)) |> dplyr::select(-d2) |>
       dplyr::arrange(dplyr::desc(`Turniertage mit 3+`))))
-    output$r_multi_max <- DT::renderDT(small(multi() |> dplyr::filter(k >= 3) |> dplyr::arrange(dplyr::desc(k), dplyr::desc(event_date)) |>
+    output$r_multi_max <- renderDT(small(multi() |> dplyr::filter(k >= 3) |> dplyr::arrange(dplyr::desc(k), dplyr::desc(event_date)) |>
       dplyr::transmute(Paar = pair_label, Datum = event_date, Turnier = event_title, Wettbewerbe = k, Felder = was)))
 
     taf_wins <- shiny::reactive({
@@ -177,7 +177,7 @@ mod_hof_server <- function(id, db) {
         dplyr::filter(age_group %in% input$t_age | start_type %in% c("Kür", "Formation"))
     })
 
-    output$t_rank <- DT::renderDT({
+    output$t_rank <- renderDT({
       taf_wins() |> dplyr::group_by(Paar = pair_label) |>
         dplyr::summarise(Titel = dplyr::n(), DM = sum(event_code == "DM"), DC = sum(event_code == "DC"),
                          GM = sum(event_code == "GM"), Gebiet = sum(event_code %in% c("NDM","ODM","WDM","SDM","NDM/ODM")),
@@ -190,7 +190,7 @@ mod_hof_server <- function(id, db) {
                       -dplyr::any_of(if (length(input$t_codes) == 1) "Titel")) |>
         dt_active(db$pairs, 10, "ftip")
     })
-    output$t_roll <- DT::renderDT({
+    output$t_roll <- renderDT({
       taf_wins() |> dplyr::arrange(dplyr::desc(event_date)) |>
         dplyr::transmute(Jahr = year, Datum = event_date, Titel = event_label, Wettbewerb = start_type,
                          Altersgruppe = age_group, Klasse = perf_class, Sieger = pair_label, Feld = field_size, Ort = city) |>
@@ -264,7 +264,7 @@ mod_hof_server <- function(id, db) {
       plotly_base(p, barmode = "stack", xaxis = list(title = ""), yaxis = list(title = "Titel", gridcolor = INK$grid),
                   legend = list(orientation = "h", y = -0.15))
     })
-    output$g_rank <- DT::renderDT({
+    output$g_rank <- renderDT({
       reg() |> dplyr::group_by(Paar = pair_label) |>
         dplyr::summarise(Titel = dplyr::n(), Nord = sum(title_region == "Nord"), Ost = sum(title_region == "Ost"),
                          West = sum(title_region == "West"), `Süd` = sum(title_region == "Süd"),
@@ -275,7 +275,7 @@ mod_hof_server <- function(id, db) {
                       Altersgruppen = gsub("Adult ", "A", Altersgruppen)) |>
         dt_active(db$pairs, 10, "ftip")
     })
-    output$g_roll <- DT::renderDT({
+    output$g_roll <- renderDT({
       reg() |> dplyr::arrange(dplyr::desc(event_date), title_region, age_order) |>
         dplyr::transmute(Jahr = year, Datum = event_date, Gebiet = title_region, Meisterschaft = event_label, Altersgruppe = age_group,
                          Paar = pair_label, Platz = place_num, Feld = field_size, Heimatgebiet = home_region, Ort = city) |>
@@ -306,8 +306,8 @@ mod_hof_server <- function(id, db) {
       plotly_base(p, barmode = "stack", xaxis = list(title = "Medaillen", gridcolor = INK$grid), yaxis = list(title = ""),
                   legend = list(orientation = "h", y = -0.15), margin = list(l = 120))
     })
-    output$i_nations <- DT::renderDT(small(medals()))
-    output$i_pairs <- DT::renderDT({
+    output$i_nations <- renderDT(small(medals()))
+    output$i_pairs <- renderDT({
       ido() |> dplyr::group_by(Paar = pair_label, Nation = nation) |>
         dplyr::summarise(Gold = sum(place_num == 1, na.rm = TRUE), Silber = sum(place_num == 2, na.rm = TRUE),
                          Bronze = sum(place_num == 3, na.rm = TRUE), Starts = dplyr::n(),
@@ -317,20 +317,20 @@ mod_hof_server <- function(id, db) {
         dplyr::filter(Gold + Silber + Bronze > 0) |>
         dplyr::arrange(dplyr::desc(Gold), dplyr::desc(Silber), dplyr::desc(Bronze)) |> dt_active(db$pairs, 10, "ftip")
     })
-    output$i_roll <- DT::renderDT({
+    output$i_roll <- renderDT({
       ido() |> dplyr::filter(place_num == 1) |> dplyr::arrange(dplyr::desc(event_date), age_order) |>
         dplyr::transmute(Jahr = year, Meisterschaft = event_label, Altersgruppe = age_group_raw, Sieger = pair_label,
                          Nation = nation, Feld = field_size, Ort = city, Land = event_country) |> dt_de()
     })
 
     pp <- db$pairs |> dplyr::filter(grepl("^PAIR_", pair_id))
-    output$r_starts <- DT::renderDT(small(pp |> dplyr::arrange(dplyr::desc(n_starts)) |> utils::head(100) |>
+    output$r_starts <- renderDT(small(pp |> dplyr::arrange(dplyr::desc(n_starts)) |> utils::head(100) |>
       dplyr::transmute(Paar = pair_label, Starts = n_starts, Siege = wins, Jahre = paste0(first_year, "–", last_year))))
-    output$r_elo <- DT::renderDT(small(pp |> dplyr::filter(!is.na(elo_peak)) |> dplyr::arrange(dplyr::desc(elo_peak)) |> utils::head(100) |>
+    output$r_elo <- renderDT(small(pp |> dplyr::filter(!is.na(elo_peak)) |> dplyr::arrange(dplyr::desc(elo_peak)) |> utils::head(100) |>
       dplyr::transmute(Paar = pair_label, `Elo Spitze` = round(elo_peak), `Elo aktuell` = round(elo_current), Starts = n_starts)))
-    output$r_long <- DT::renderDT(small(pp |> dplyr::mutate(Jahre = last_year - first_year + 1) |> dplyr::arrange(dplyr::desc(Jahre), dplyr::desc(n_starts)) |>
+    output$r_long <- renderDT(small(pp |> dplyr::mutate(Jahre = last_year - first_year + 1) |> dplyr::arrange(dplyr::desc(Jahre), dplyr::desc(n_starts)) |>
       utils::head(100) |> dplyr::transmute(Paar = pair_label, Jahre, von = first_year, bis = last_year, Starts = n_starts)))
-    output$r_travel <- DT::renderDT({
+    output$r_travel <- renderDT({
       shiny::req(!is.null(db$reisen_paare))
       f <- function(x) ifelse(is.na(x), "–", format(round(x), big.mark = ".", decimal.mark = ","))
       rang_starts <- rank(-db$pairs$n_starts, ties.method = "min"); names(rang_starts) <- db$pairs$pair_id
@@ -339,9 +339,9 @@ mod_hof_server <- function(id, db) {
                          `Ø km` = km_schnitt_inland, `weiteste Fahrt` = paste0(weitestes_inland, " (", f(weitestes_inland_km), " km)"),
                          `Ausland (Flug)` = ifelse(turniere_ausland > 0, paste0(turniere_ausland, "× · ≈ ", f(km_ausland), " km"), "–"),
                          `Rang Starts` = unname(rang_starts[pair_id]))) |>
-        DT::formatRound("km Inland ≈", digits = 0, mark = ".", dec.mark = ",")
+        formatRound("km Inland ≈", digits = 0, mark = ".", dec.mark = ",")
     })
-    output$r_big <- DT::renderDT(small(db$events |> dplyr::arrange(dplyr::desc(n_pairs)) |> utils::head(100) |>
+    output$r_big <- renderDT(small(db$events |> dplyr::arrange(dplyr::desc(n_pairs)) |> utils::head(100) |>
       dplyr::transmute(Datum = date_from, Turnier = event_title, Ort = city, Paare = n_pairs, Wettbewerbe = n_competitions)))
   })
 }

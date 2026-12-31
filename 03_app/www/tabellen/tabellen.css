@@ -1,0 +1,23 @@
+/* tabellen.css – Optik der schlanken Tabellen (ähnlich DT/Bootstrap) */
+.df-dt-top { display:flex; justify-content:space-between; align-items:center; gap:.6rem; flex-wrap:wrap; margin-bottom:.4rem; }
+.df-dt-len { width:auto; }
+.df-dt-search { display:flex; align-items:center; gap:.4rem; margin:0 0 0 auto; font-size:.85rem; color:#52514e; }
+.df-dt-search input { width:12rem; }
+.df-dt-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+table.df-dt-table { margin-bottom:.3rem; font-size:13px; }
+table.df-dt-table th { font-weight:600; white-space:nowrap; border-bottom:1px solid #c3c2b7; }
+table.df-dt-table td { vertical-align:top; }
+table.df-dt-table .df-num { text-align:right; }
+th.df-sortable { cursor:pointer; user-select:none; }
+th.df-sortable::after { content:" ⇅"; color:#c3c2b7; font-weight:400; font-size:.8em; }
+.df-dt-filter td { padding:2px 3px; }
+.df-dt-filter input { font-size:12px; padding:1px 4px; min-width:4rem; }
+.df-dt-select tbody tr { cursor:pointer; }
+table.df-dt-table tr.df-selected td { background-color:rgba(42,120,214,.15) !important; }
+table.df-dt-table tr.df-row-active td:first-child { box-shadow: inset 4px 0 0 #1baf7a; }
+table.df-dt-table tr.df-row-active td { background-color: rgba(27,175,122,0.07) !important; }
+.df-dt-empty { text-align:center; color:#898781; }
+.df-dt-bottom { display:flex; justify-content:space-between; align-items:center; gap:.6rem; flex-wrap:wrap; font-size:.82rem; color:#52514e; }
+.df-dt-pager { display:flex; gap:3px; margin-left:auto; }
+.df-dt-pager .btn { padding:1px 8px; font-size:.8rem; }
+.df-compact table.df-dt-table td { white-space:nowrap; padding-top:4px; padding-bottom:4px; }

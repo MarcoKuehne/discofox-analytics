@@ -22,7 +22,8 @@ startseite_bauen <- function(site, app_dir, app_url = "app/") {
   # Übersicht der App serverseitig rendern und das fertige HTML übernehmen
   res <- NULL
   shiny::testServer(env$mod_overview_server, args = list(db = db), {
-    res <<- list(kpis = output$kpis, recent = output$recent, champs = output$champs, wm = output$wm, elo = output$elo_top)
+    res <<- list(kpis = output$kpis, recent = output$recent, champs = output$champs, wm = output$wm, elo = output$elo_top,
+                 aufstieg = output$aufstieg, sichtung = output$sichtung)
   })
   html <- function(x) {
     h <- x$html %||% ""
@@ -31,39 +32,59 @@ startseite_bauen <- function(site, app_dir, app_url = "app/") {
     h <- gsub("Shiny\\.setInputValue\\('[^']*goto_pair', '([^']+)'[^)]*\\);", "dfOpenPair('\\1');", h)
     shiny::HTML(h)
   }
-  stand <- format(Sys.time(), "%d.%m.%Y")
+  stand <- format(as.Date(db$built_at), "%d.%m.%Y")
   card <- function(titel, inhalt, ...) bslib::card(bslib::card_header(titel), inhalt, ...)
   note <- env$note
+  ic <- function(x, ...) shiny::icon(x, ...)
+
+  # Kurzbeschreibung der Reiter (Kacheln unten) – Klick öffnet die App dort
+  REITER_TEXT <- c(
+    "Paare" = "Karriere eines Paares: Platzierungen, Klassen, Titel, Elo-Verlauf, Vereine und Reisewege.",
+    "Personen" = "Eine Tänzerin oder ein Tänzer über alle Partner hinweg.",
+    "Paar vs. Paar" = "Direkter Vergleich zweier Paare: wer lag wann vorne?",
+    "Karte" = "Turnierorte, TAF-Gebiete, Reisewege der Paare und IDO-Nationen.",
+    "Hall of Fame" = "Ranglisten aller Zeiten: Titel, Siege, Ranglistenpunkte, Rekorde.",
+    "Wertungsrichter" = "Die TAF-Wertungsrichter Discofox mit Rolle und Lizenz.",
+    "Geschichte" = "Discofox seit den 1970ern: Meilensteine, Klassen und Altersgruppen im Wandel.",
+    "DAT" = "Der zweite Verband: Turniere und Meister des Deutschen Amateur Turnieramts.",
+    "Methodik" = "Datenquellen, Abdeckung je Jahr, Zählregeln und bekannte Lücken.")
+  kacheln <- shiny::div(class = "df-tiles", lapply(names(REITER_TEXT), function(t)
+    shiny::tags$a(href = "#", class = "df-tile", onclick = sprintf("dfOpen({tab: '%s'}); return false;", t),
+      shiny::div(class = "df-tile-head", ic(env$APP_TABS[[t]]), " ", t), shiny::div(class = "df-tile-text", REITER_TEXT[[t]]))))
 
   start <- shiny::tagList(
     shiny::div(class = "df-hero",
       shiny::h2("Discofox Analytics"),
       shiny::p(class = "df-hero-sub", "Die Ergebnisdatenbank des Discofox-Turniersports – national (TAF) und international (IDO), von 1998 bis heute."),
-      shiny::p("Jede Platzierung stammt aus einer veröffentlichten Ergebnisliste: der TAF-Ergebnisdatenbank, dem IDO-Archiv, ",
-               "Turnierbüros und archivierten Webseiten. Daraus entstehen Paar- und Personenkarrieren, Titel und Rekorde, ",
-               "eine Elo-Rangliste, Ranglistenpunkte nach Reglement und eine Aufstiegs-Prognose. ",
-               shiny::tags$b("TAF"), " ist das deutsche Turniersystem mit Startklassen und Ranglisten, ", shiny::tags$b("IDO"),
-               " das internationale mit Welt- und Europameisterschaften – beide werden hier getrennt gezählt.")),
+      shiny::p("Grundlage sind die Ergebnisse des ", shiny::tags$b("TAF-Turniersystems"), " (Deutschland, seit 1998), ergänzt um die internationalen ",
+               shiny::tags$b("IDO-Meisterschaften"), ". Jede Platzierung stammt aus einer veröffentlichten Ergebnisliste. Der ", shiny::tags$b("DAT"),
+               " ist ein eigener Verband und wird nur im Reiter „DAT“ gezeigt.")),
     shiny::div(class = "df-launch",
       shiny::div(class = "df-launch-text",
-        shiny::tags$b("Schnellansicht"), " – Stand ", stand, ". Die interaktiven Analysen in den Reitern oben ",
-        "(Paare, Personen, Karte, Hall of Fame …) laufen komplett in deinem Browser. Beim ersten Öffnen wird dafür R geladen – ",
-        "das dauert etwa 30 Sekunden, danach geht es schnell.",
+        shiny::tags$b("Schnellansicht"), " – Datenstand ", stand, ". Die interaktiven Analysen in den Reitern oben ",
+        "laufen komplett in deinem Browser. Beim ersten Öffnen wird dafür R geladen – das dauert etwa 30 Sekunden, danach geht es schnell.",
         shiny::span(class = "df-launch-state", id = "df-launch-state", "")),
       shiny::tags$button(class = "btn btn-primary df-launch-btn", type = "button", onclick = "dfOpen({tab: 'Paare'})",
-                         shiny::icon("chart-line"), " Interaktive Analysen öffnen")),
+                         ic("chart-line"), " Interaktive Analysen öffnen")),
     html(res$kpis),
-    bslib::layout_columns(col_widths = c(7, 5),
-      card("Turniere – demnächst & zuletzt", shiny::tagList(html(res$recent),
+    bslib::layout_columns(col_widths = bslib::breakpoints(sm = 12, md = c(12, 6, 6), xl = c(5, 4, 3)),
+      card(shiny::span(ic("calendar-days"), " Turniere – demnächst & zuletzt"), shiny::tagList(html(res$recent),
            note("Blau = alle kommenden TAF-Discofox-Turniere laut TAF-Turnierkalender (kräftig = das nächste), darunter die 5 zuletzt erfassten Turniere."))),
-      card("Elo-Rangliste: Top 10 aktive Paare", shiny::tagList(html(res$elo),
-           shiny::div(class = "small text-muted mt-1", "Aktiv = Start in den letzten 24 Monaten, mind. 5 gewertete Turniere. ",
-                      "± = Veränderung gegenüber vor 12 Monaten. Paarnamen anklicken → Paaranalyse.")))),
-    bslib::layout_columns(col_widths = c(6, 6),
-      card(shiny::span(shiny::icon("trophy", class = "df-gold"), " Deutsche Meisterschaft – Podest"), html(res$champs)),
-      card(shiny::span(shiny::icon("medal", class = "df-gold"), " IDO-Weltmeisterschaft – Podest"), html(res$wm))),
-    shiny::p(class = "small text-muted mt-2", "Quellen und Methodik: Reiter „Methodik“. Fehler oder Ergänzungen: ",
-             shiny::tags$a(href = "https://github.com/MarcoKuehne/discofox-analytics/issues", target = "_blank", "GitHub-Issues"), "."))
+      card(shiny::span(ic("arrow-up"), " Aufstiege – wer kommt als Nächstes?"), html(res$aufstieg)),
+      card(shiny::span(ic("hourglass-half"), " Pause – wer fällt aus dem System?"), html(res$sichtung))),
+    bslib::layout_columns(col_widths = bslib::breakpoints(sm = 12, md = 6, xl = 4),
+      card(shiny::span(ic("trophy", class = "df-gold"), " Deutsche Meisterschaft – Podest"), html(res$champs)),
+      card(shiny::span(ic("medal", class = "df-gold"), " IDO-Weltmeisterschaft – Podest"), html(res$wm)),
+      card(shiny::span(ic("chart-line"), " Elo-Rangliste: Top 10 aktive Paare"), shiny::tagList(html(res$elo),
+           shiny::div(class = "small text-muted mt-1", "Stärkezahl wie im Schach: Wer stärkere Paare hinter sich lässt, gewinnt viel, wer gegen schwächere verliert, verliert viel. ",
+                      "Aktiv = Start in den letzten 24 Monaten, mind. 5 gewertete Turniere; ± = Veränderung gegenüber vor 12 Monaten."),
+           shiny::tags$details(class = "df-more", shiny::tags$summary("Mehr dazu: So funktioniert Elo"), env$elo_explainer())))),
+    shiny::h5(class = "mt-3 mb-2", "Was findest du wo?"),
+    kacheln,
+    shiny::div(class = "df-footer",
+      if (impressum_ok()) shiny::tagList(shiny::tags$a(href = "impressum.html", "Impressum & Datenschutz"), " · "),
+      shiny::tags$a(href = "https://github.com/MarcoKuehne/discofox-analytics", target = "_blank", "Quellcode auf GitHub"), " · ",
+      "Fehler oder Ergänzungen: ", shiny::tags$a(href = "https://github.com/MarcoKuehne/discofox-analytics/issues", target = "_blank", "GitHub-Issues")))
 
   tabs <- lapply(names(env$APP_TABS), function(t) bslib::nav_panel(t, icon = shiny::icon(env$APP_TABS[[t]]),
     if (t == "Übersicht") start else shiny::div(class = "df-tab-wait", "Analyse wird geöffnet …")))
@@ -73,6 +94,7 @@ startseite_bauen <- function(site, app_dir, app_url = "app/") {
     header = shiny::tags$head(
       env$NOINDEX,
       shiny::tags$meta(name = "description", content = "Discofox Analytics – Ergebnisse, Paare, Titel und Ranglisten im Discofox-Turniersport (TAF und IDO)."),
+      shiny::tags$link(rel = "icon", type = "image/svg+xml", href = "favicon.svg"),
       shiny::includeCSS(file.path("www", "styles.css")),
       shiny::tags$style(shiny::HTML(STARTSEITE_CSS)),
       shiny::tags$script(shiny::HTML(sprintf("window.DF_APP_URL = %s;", jsonlite::toJSON(app_url, auto_unbox = TRUE)))),
@@ -80,9 +102,18 @@ startseite_bauen <- function(site, app_dir, app_url = "app/") {
     tabs, list(bslib::nav_spacer())))
   setwd(alt)
   htmltools::save_html(seite, file = file.path(site, "index.html"), libdir = "lib")
+  file.copy(file.path(app_dir, "www", "favicon.svg"), file.path(site, "favicon.svg"), overwrite = TRUE)
+  # Impressum/Datenschutz: nur veröffentlichen, wenn die Vorlage vollständig ausgefüllt ist
+  imp <- file.path("web", "impressum.html")
+  if (file.exists(imp) && !any(grepl("[[", readLines(imp, warn = FALSE, encoding = "UTF-8"), fixed = TRUE))) {
+    file.copy(imp, file.path(site, "impressum.html"), overwrite = TRUE)
+  } else message("Hinweis: web/impressum.html fehlt oder enthält noch [[Platzhalter]] – Impressum wird nicht veröffentlicht.")
   invisible(file.path(site, "index.html"))
 }
 `%||%` <- function(a, b) if (is.null(a)) b else a
+impressum_ok <- function(imp = file.path(PROJEKT_DIR, "web", "impressum.html"))
+  file.exists(imp) && !any(grepl("[[", readLines(imp, warn = FALSE, encoding = "UTF-8"), fixed = TRUE))
+PROJEKT_DIR <- getwd()
 
 STARTSEITE_CSS <- "
 .df-launch { display:flex; gap:1rem; align-items:center; justify-content:space-between; flex-wrap:wrap;
@@ -91,6 +122,12 @@ STARTSEITE_CSS <- "
 .df-launch-state { display:block; margin-top:.25rem; font-size:.85rem; color:#52514e; }
 .df-launch-btn { white-space:nowrap; }
 .df-tab-wait { padding:3rem; text-align:center; color:#52514e; }
+.df-tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:.6rem; margin-bottom:1rem; }
+.df-tile { display:block; text-decoration:none; color:inherit; background:#fcfcfb; border:1px solid rgba(11,11,11,.10); border-radius:.6rem; padding:.7rem .85rem; transition:border-color .15s, box-shadow .15s; }
+.df-tile:hover { border-color:#2a78d6; box-shadow:0 2px 10px rgba(42,120,214,.15); color:inherit; }
+.df-tile-head { font-weight:600; color:#16212e; margin-bottom:.2rem; }
+.df-tile-text { font-size:.85rem; color:#52514e; }
+.df-footer { border-top:1px solid #e1e0d9; margin-top:1rem; padding:.8rem 0 1.5rem; font-size:.85rem; color:#52514e; }
 #df-app-frame { position:fixed; left:0; top:0; width:100%; height:100%; border:0; z-index:2000; background:#f9f9f7;
   visibility:hidden; }
 body.df-app-open #df-app-frame { visibility:visible; }
