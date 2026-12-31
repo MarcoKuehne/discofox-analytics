@@ -21,6 +21,7 @@
 !/04_skripte/
 /04_skripte/*
 !/04_skripte/50_shinylive_export.R
+!/04_skripte/51_startseite.R
 
 # 5. nur die öffentliche Datenbank (erzeugt von 50_shinylive_export.R)
 !/web/

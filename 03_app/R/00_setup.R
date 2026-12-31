@@ -4,6 +4,20 @@
 
 APP_VERSION <- "4.8.0"
 
+# Aussehen und Reiter – gemeinsam für App und statische Startseite (04_skripte/51_startseite.R)
+app_theme <- function() bslib::bs_theme(
+  version = 5, bg = "#f9f9f7", fg = "#0b0b0b", primary = "#2a78d6", secondary = "#52514e",
+  base_font = bslib::font_collection("system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"),
+  "navbar-bg" = "#16212e", "border-radius" = "0.6rem", "card-border-color" = "rgba(11,11,11,0.10)")
+# bslib >= 0.9 erwartet navbar_options(); ältere Versionen bg/inverse (vermeidet Deprecation-Warnung)
+app_navbar_args <- function() if (utils::packageVersion("bslib") >= "0.9.0") {
+  list(navbar_options = bslib::navbar_options(bg = "#16212e", theme = "dark"))
+} else list(bg = "#16212e", inverse = TRUE)
+app_title <- function() shiny::span(shiny::icon("compact-disc"), " Discofox Analytics")
+APP_TABS <- c("Übersicht" = "house", "Paare" = "user-group", "Personen" = "user", "Paar vs. Paar" = "scale-balanced",
+              "Karte" = "map-location-dot", "Hall of Fame" = "trophy", "TAF-Wertungsrichter" = "gavel",
+              "Geschichte" = "landmark", "DAT" = "circle-nodes", "Methodik" = "database")
+
 # Suchmaschinen: FALSE = Seite trägt "noindex" (solange die Website im Test ist)
 SUCHMASCHINEN_FREIGEBEN <- FALSE
 NOINDEX <- if (SUCHMASCHINEN_FREIGEBEN) NULL else
