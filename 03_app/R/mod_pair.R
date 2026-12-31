@@ -145,9 +145,14 @@ mod_pair_server <- function(id, db, default_pair) {
       x <- main()
       xp <- x |> dplyr::filter(start_type == "Paar")
       titles <- x |> dplyr::filter(win, is_title_event)
+      team <- x[grepl("team_membership", x$record_origin), ]
+      eigen <- x[!grepl("team_membership", x$record_origin), ]
       bslib::layout_columns(fill = FALSE, col_widths = c(2, 2, 2, 2, 2, 2),
-        kpi("Starts", nrow(x), paste0(dplyr::n_distinct(x$event_id), " Turniere")),
-        kpi("Siege", sum(x$win, na.rm = TRUE), paste0(sum(x$podium, na.rm = TRUE), " Podien")),
+        # eigene Starts des Paares; Formationsstarts (Paar tanzt in einer Formation mit) getrennt – wie in der Paar-Auswahl
+        kpi("Starts", nrow(eigen), paste0(dplyr::n_distinct(eigen$event_id), " Turniere",
+                                          if (nrow(team)) paste0(" · dazu ", nrow(team), "× Formation"))),
+        kpi("Siege", sum(eigen$win, na.rm = TRUE), paste0(sum(eigen$podium, na.rm = TRUE), " Podien",
+                                                          if (sum(team$win, na.rm = TRUE)) paste0(" · + ", sum(team$win, na.rm = TRUE), " mit Formation"))),
         kpi("Meistertitel", n_titles(x), paste0(n_region_titles(x), " Gebietsmeister · ", class_wins(x), " Klassensiege")),
         kpi("Ø Leistungsindex", ifelse(nrow(xp), paste0(round(100 * mean(xp$rel_place, na.rm = TRUE)), " %"), "–"),
             "geschlagene Paare"),
