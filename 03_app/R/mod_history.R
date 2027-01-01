@@ -1,6 +1,6 @@
 # =============================================================================
-# mod_history.R – TAF-Geschichte (Verband, Ressortleiter, Klassen, Gebiete) + Gebietsanalyse
-# Textliche Fakten mit Quelle; alles Zählbare wird live aus der Datenbank berechnet.
+# mod_history.R – Geschichte: Zeitleiste und Ressortleiter (Texte mit Quelle)
+# Zählbares (Meisterschaften, Teilnehmerfelder, Klassen) steht im Reiter „TAF“ (mod_taf.R).
 # =============================================================================
 
 HISTORY_EVENTS <- tibble::tribble(
@@ -69,118 +69,19 @@ mod_history_ui <- function(id) {
     bslib::nav_panel("Zeitleiste",
       note("Fakten mit Quelle (Link). Nicht belegte Punkte sind als solche markiert. Ergänzungen und Korrekturen sind willkommen."),
       DTOutput(ns("timeline"))),
-    bslib::nav_panel("Teilnehmerfelder",
-      bslib::layout_sidebar(fillable = FALSE,
-        sidebar = bslib::sidebar(width = 280,
-          shiny::selectInput(ns("tf_metric"), "Kennzahl", c("Paare (verschieden)" = "pairs", "Starts (inkl. Doppelstarts)" = "starts")),
-          shiny::selectInput(ns("tf_types"), "Turniere", multiple = TRUE,
-            c("Deutsche Meisterschaft" = "DM", "Deutschland Cup" = "DC", "German Masters" = "GM",
-              "Norddeutsche M." = "Nord", "Ostdeutsche M." = "Ost", "Westdeutsche M." = "West", "Süddeutsche M." = "Süd"),
-            selected = c("DM", "DC", "GM")),
-          shiny::selectInput(ns("tf_level"), "Klassen", c("Nur Leistungsklassen (D–S)" = "perf", "Nur S-Klassen" = "S", "Alle inkl. Nachwuchs/Kür" = "all")),
-          note("Gezählt werden Paarstarts bei TAF-Turnieren. Kombinierte Turniere (z. B. DC + Ostdeutsche) zählen für beide Linien. ",
-               "2020/21: Corona. Vor 2008 aus Archiven (alte TAF-Datenbank, discofox.de, discofox-turnierinfo.de); 2005–2007 lückenhaft. ",
-               "Turniere, deren Ergebnisseite bei der TAF nicht mehr abrufbar ist (2009–2015), sind aus den Ranglisten berechnet; einzelne Klassen können dort fehlen (siehe Methodik → Abdeckung).")),
-        bslib::card(full_screen = TRUE, bslib::card_header("Teilnehmer je Turnier und Jahr"), plotlyOutput(ns("tf_plot"), height = "420px")),
-        bslib::card(bslib::card_header("Werte"), DTOutput(ns("tf_table"))))),
-    bslib::nav_panel("Sichtung & Einstieg", sichtung_ui(ns)),
     bslib::nav_panel("Ressortleiter Discofox",
       note("Wer den Discofox in der TAF geprägt hat. Amtszeiten laut ", shiny::tags$a(href = "https://taf-germany.de/infos/taf-history/", target = "_blank", "TAF-Chronik"),
            ", Turnierlaufbahn aus den Ergebnislisten. Ergänzungen sind willkommen."),
       shiny::div(class = "df-portraits", lapply(RESSORT, function(r) shiny::div(class = "df-portrait",
         shiny::div(class = "df-portrait-zeit", r$zeit), shiny::h5(r$name), shiny::div(class = "df-portrait-rolle", r$rolle),
-        lapply(r$text, shiny::p), shiny::p(class = "df-portrait-tanz", shiny::icon("shoe-prints"), " ", r$tanz))))),
-    bslib::nav_panel("Klassen & Altersgruppen im Wandel",
-      note("Live aus den Ergebnislisten: Welche Bezeichnungen tauchen in welchen Jahren auf? So wird sichtbar, wann Klassen- und Altersgruppensysteme wechselten."),
-      bslib::layout_columns(col_widths = c(6, 6),
-        bslib::card(bslib::card_header("Startklassen (Originalbezeichnung)"), plotlyOutput(ns("class_plot"), height = "640px")),
-        bslib::card(bslib::card_header("Altersgruppen (Originalbezeichnung)"), plotlyOutput(ns("age_plot"), height = "640px")))),
-    bslib::nav_panel("Wettbewerbsebenen",
-      note("Jeder Start ist einer Wettbewerbsebene zugeordnet. Sie steuert, was in Elo, Hall of Fame und Karten zählt."),
-      DTOutput(ns("levels")),
-      shiny::tags$ul(class = "small mt-3",
-        shiny::tags$li(shiny::tags$b("Leistungsklasse:"), " D/C/B/A/S, historisch Rising Star/Hauptklasse/Starklasse, alle IDO-Meisterschaften – zählt überall."),
-        shiny::tags$li(shiny::tags$b("Nachwuchs (ohne Klasse):"), " Kinder/Schüler/Junioren in der TAF-Klasse „Frei“ – zählt für Elo und Paarstatistik, nicht für S-Klassen-Titel."),
-        shiny::tags$li(shiny::tags$b("Hobby/Breitensport:"), " Hobbyklasse, Beginner, Newcomer, Public, „Disco“-Klassen offener Turniere (z. B. JUST FOR FUN), Novice/Pro-Am – ",
-                       "bleibt in den Paar- und Personenansichten sichtbar, fließt aber NICHT in Elo, Titel und Rekorde ein; auf der Karte per Haken zuschaltbar."),
-        shiny::tags$li(shiny::tags$b("Spaßturnier:"), " Fun-/Spaßturniere ohne TAF-Wertung (z. B. Intercitycup, Koblenz Cup, Kölsch-Cup) und Spaß-Wettbewerbe bei TAF-Turnieren – ",
-                       "getrennt von Hobby geführt; sichtbar in Paar- und Personenansichten, aber ohne Elo, Titel, Ranglistenpunkte und Rekorde."),
-        shiny::tags$li(shiny::tags$b("Jack & Jill:"), " Partner werden zugelost, gewertet wird jede Person einzeln (Solo Leader/Follower). Kein festes Paar ⇒ kein Elo, keine Paartitel; ",
-                       "in der Hall of Fame (Reiter IDO) sowie in den Paar- und Personenansichten als eigene Serie."),
-        shiny::tags$li(shiny::tags$b("Kür & Formation:"), " eigene Wertungen (Formation = Team; Mitglieder sind in den Ergebnislisten nicht genannt)."))))
+        lapply(r$text, shiny::p), shiny::p(class = "df-portrait-tanz", shiny::icon("shoe-prints"), " ", r$tanz))))))
 }
 
 mod_history_server <- function(id, db) {
   shiny::moduleServer(id, function(input, output, session) {
     link <- function(u) ifelse(is.na(u), "", sprintf('<a href="%s" target="_blank">Quelle</a>', u))
 
-    # ---- Teilnehmerfelder DM / DC / GM (+ Gebietsmeisterschaften) ----
-    TF_COL <- c(DM = PAL[["blue"]], DC = PAL[["orange"]], GM = PAL[["aqua"]], Nord = PAL[["violet"]], Ost = PAL[["red"]],
-                West = PAL[["yellow"]], `Süd` = PAL[["green"]])
-    TF_LAB <- c(DM = "Deutsche Meisterschaft", DC = "Deutschland Cup", GM = "German Masters", Nord = "Norddeutsche M.",
-                Ost = "Ostdeutsche M.", West = "Westdeutsche M.", `Süd` = "Süddeutsche M.")
-    tf_data <- shiny::reactive({
-      x <- db$starts |> dplyr::filter(federation == "TAF", grepl("^PAIR_", pair_id), start_type == "Paar" | input$tf_level == "all")
-      if (input$tf_level == "perf") x <- x |> dplyr::filter(level == "Leistungsklasse")
-      if (input$tf_level == "S") x <- x |> dplyr::filter(perf_class %in% "S")
-      main <- x |> dplyr::filter(event_code %in% c("DM", "DC", "GM")) |> dplyr::mutate(typ = event_code)
-      reg <- x |> dplyr::filter(!is.na(title_regions))
-      sp <- strsplit(reg$title_regions, "|", fixed = TRUE)
-      reg <- reg[rep(seq_len(nrow(reg)), lengths(sp)), ]
-      reg$title_regions <- trimws(unlist(sp))
-      reg <- dplyr::mutate(reg, typ = title_regions)
-      dplyr::bind_rows(main, reg) |> dplyr::filter(typ %in% input$tf_types) |>
-        dplyr::group_by(year, typ) |>
-        dplyr::summarise(value = if (input$tf_metric == "pairs") dplyr::n_distinct(pair_id) else dplyr::n(),
-                         turnier = paste(unique(event_title), collapse = " | "), .groups = "drop")
-    })
-    output$tf_plot <- renderPlotly({
-      d <- tf_data(); shiny::validate(shiny::need(nrow(d) > 0, "Keine Daten für diese Auswahl."))
-      yrs <- seq(min(d$year), max(d$year))
-      p <- plot_ly()
-      for (t in intersect(names(TF_COL), unique(d$typ))) {
-        dt <- d |> dplyr::filter(typ == t) |> dplyr::right_join(data.frame(year = yrs), by = "year") |> dplyr::arrange(year)   # Lücken als Unterbrechung
-        p <- p |> add_trace(data = dt, x = ~year, y = ~value, type = "scatter", mode = "lines+markers", name = TF_LAB[[t]],
-                                    line = list(color = TF_COL[[t]], width = 2), marker = list(color = TF_COL[[t]], size = 8),
-                                    connectgaps = FALSE, text = ~turnier,
-                                    hovertemplate = paste0("<b>", TF_LAB[[t]], " %{x}</b><br>%{y} ",
-                                                           if (input$tf_metric == "pairs") "Paare" else "Starts", "<extra></extra>"))
-      }
-      plotly_base(p, hovermode = "x unified", xaxis = list(title = "", dtick = 2),
-                  yaxis = list(title = if (input$tf_metric == "pairs") "Paare" else "Starts", gridcolor = INK$grid, rangemode = "tozero"),
-                  legend = list(orientation = "h", y = -0.15))
-    })
-    output$tf_table <- renderDT({
-      d <- tf_data(); shiny::validate(shiny::need(nrow(d) > 0, ""))
-      d |> dplyr::mutate(typ = factor(TF_LAB[typ], levels = unname(TF_LAB))) |> dplyr::arrange(typ) |> dplyr::select(year, typ, value) |>
-        pivot_wide("year", "typ", "value") |> dplyr::arrange(dplyr::desc(year)) |> dplyr::rename(Jahr = year) |>
-        datatable(rownames = FALSE, options = list(pageLength = 10, dom = "tip", scrollX = TRUE, language = DT_DE))
-    })
     output$timeline <- renderDT(HISTORY_EVENTS |> dplyr::mutate(Beleg = link(Beleg)) |>
       datatable(rownames = FALSE, escape = FALSE, options = list(pageLength = 25, dom = "ft", scrollX = TRUE, language = DT_DE)))
-
-    obs_plot <- function(col) {
-      x <- db$starts |> dplyr::filter(federation %in% c("TAF", "offen/andere"), start_type == "Paar", !is.na(.data[[col]])) |>
-        dplyr::filter(col == "class_raw" | is.na(class_raw) | age_group_raw != class_raw) |>
-        dplyr::mutate(lab = substr(.data[[col]], 1, 28)) |>
-        dplyr::count(lab, year) |> dplyr::group_by(lab) |> dplyr::filter(sum(n) >= 15) |> dplyr::ungroup()
-      ord <- x |> dplyr::group_by(lab) |> dplyr::summarise(f = min(year), .groups = "drop") |> dplyr::arrange(dplyr::desc(f))
-      x$lab <- factor(x$lab, levels = ord$lab)
-      p <- plot_ly(x, x = ~year, y = ~lab, type = "scatter", mode = "markers",
-                           marker = list(size = ~pmin(6 + sqrt(n) * 1.5, 22), color = PAL[["blue"]], opacity = 0.75),
-                           text = ~paste0(lab, " · ", year, ": ", n, " Starts"), hoverinfo = "text")
-      plotly_base(p, xaxis = list(title = "", dtick = 2, gridcolor = INK$grid), yaxis = list(title = "", gridcolor = INK$grid, type = "category", dtick = 1, tickfont = list(size = 10)),
-                  margin = list(l = 190))
-    }
-    output$levels <- renderDT({
-      db$starts |> dplyr::count(Ebene = level, federation) |>
-        pivot_wide("Ebene", "federation", "n", fill = 0) |>
-        dplyr::mutate(Gesamt = rowSums(dplyr::across(where(is.numeric)))) |> dplyr::arrange(dplyr::desc(Gesamt)) |>
-        datatable(rownames = FALSE, options = list(dom = "t", scrollX = TRUE))
-    })
-    sichtung_server(output, db)              # mod_sichtung.R
-    output$class_plot <- renderPlotly(obs_plot("class_raw"))
-    output$age_plot <- renderPlotly(obs_plot("age_group_raw"))
-
   })
 }

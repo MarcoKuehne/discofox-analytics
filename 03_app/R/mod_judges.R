@@ -11,7 +11,8 @@ JUDGE_PAGE <- "https://taf-germany.de/turniere/taf-wertungsrichter/taf-wertungsr
 judges_public <- function(judges) is.null(judges$voller_name) || all(is.na(judges$voller_name))
 
 LAUFBAHN_SPALTEN <- c("n_partners", "von", "bis", "starts", "best_class", "s_von", "s_bis", "s_starts", "s_groups",
-                      "wins", "podiums", "titles", "class_wins", "region_titles", "hat_dm", "hat_int", "hat_gebiet", "tanzt_noch")
+                      "wins", "podiums", "titles", "class_wins", "region_titles", "hat_dm", "hat_int", "hat_gebiet", "tanzt_noch",
+                      "wr_taf", "wr_von", "wr_bis")      # wr_…: belegte Einsätze als Wertungsrichter bei TAF-Turnieren
 
 # Tanzlaufbahn je Wertungsrichter aus der vollen Datenbank
 judges_laufbahn <- function(db) {
@@ -45,7 +46,7 @@ mod_judges_ui <- function(id, public = FALSE) {
       if (public) note("Liste, Rollen und Lizenzen laut ", shiny::tags$a(href = JUDGE_PAGE, target = "_blank", "TAF-Wertungsrichterseite Discofox"),
                        " (dort mit Fotos), unter den Bezeichnungen, die die TAF selbst verwendet. Die Tanzlaufbahnen stammen aus den Ergebnislisten dieser Datenbank ",
                        "und sind nur gezeigt, wo die Zuordnung belegt ist. Meistertitel = Deutscher Meister (S-Klasse, Kür, Formation) sowie IDO-Welt- und Europameister. ",
-                       "S1/S2/S3 = S-Klasse Erwachsene 1/2/3 (früher Hauptgruppe I/II/III).") else
+                       "S1/S2/S3 = S-Klasse Erwachsene 1/2/3 (früher Hauptgruppe I/II/III). Einsätze als Wertungsrichter nennen nur einige alte Ergebnislisten (2003–2016), die Zahl ist deshalb unvollständig. Spaß- und offene Turniere zählen nicht.") else
       note("Liste und Rollen laut ", shiny::tags$a(href = JUDGE_PAGE, target = "_blank", "TAF-Wertungsrichterseite Discofox"),
            " (dort mit Fotos). Die TAF nennt nur Vornamen; volle Namen stammen aus öffentlichen Turnierberichten oder dem Abgleich mit der Tänzerdatenbank ",
            "und sind gekennzeichnet: ", shiny::tags$b("belegt"), " = voller Name als TAF-Wertungsrichter/in in einer Ergebnisliste oder einem Bericht · ",
@@ -115,6 +116,7 @@ mod_judges_server <- function(id, db, parent_session = NULL) {
                      shiny::span(class = paste0("df-conf df-conf-", conf), conf)),
           if (!is.na(r$alias) && nzchar(r$alias)) shiny::div(class = "df-judge-meta",
             if (grepl("^alternativ", r$alias)) r$alias else paste0("auch: ", r$alias)),
+          if (isTRUE(r$wr_taf > 0)) shiny::div(class = "df-judge-meta", shiny::icon("gavel"), paste0(" in alten Ergebnislisten als Wertungsrichter genannt: ", r$wr_taf, if (r$wr_taf == 1) " TAF-Turnier (" else " TAF-Turniere (", span_y(r$wr_von, r$wr_bis), ")")),
           if (dancer) shiny::tagList(
             shiny::div(class = "df-judge-stats",
               shiny::div(shiny::span("Turniere"), shiny::tags$b(span_y(r$von, r$bis)), shiny::span(paste0(r$bis - r$von + 1, " J. · ", r$starts, " Starts"))),

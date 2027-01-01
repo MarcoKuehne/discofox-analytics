@@ -162,3 +162,13 @@ details.df-more[open] > summary { margin-bottom:.4rem; }
 .df-portrait-rolle { font-size:.9rem; color:#52514e; margin-bottom:.6rem; }
 .df-portrait p { font-size:.93rem; margin-bottom:.55rem; }
 .df-portrait-tanz { color:#52514e; border-top:1px solid #efeee8; padding-top:.5rem; }
+
+/* TAF: Meistertabelle und Fakten */
+table.df-dm td { white-space: normal; min-width: 6.5rem; vertical-align: top; }
+table.df-dm td:first-child { min-width: 0; font-weight: 600; }
+table.df-dm tr.df-dm-leer td { color: #898781; background: #f5f4f0; }
+ul.df-fakten { padding-left: 1.1rem; margin-bottom: 0; }
+ul.df-fakten li { margin-bottom: .45rem; }
+.df-text h6 { font-weight: 650; margin-bottom: .15rem; }
+.df-breit { overflow-x: auto; }
+.df-breit .df-plotly { min-width: 860px; }

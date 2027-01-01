@@ -2,7 +2,7 @@
 # 00_setup.R – Daten laden, Farben, gemeinsame Hilfsfunktionen
 # =============================================================================
 
-APP_VERSION <- "4.8.0"
+APP_VERSION <- "4.9.0"
 
 # Aussehen und Reiter – gemeinsam für App und statische Startseite (04_skripte/51_startseite.R)
 app_theme <- function() bslib::bs_theme(
@@ -16,7 +16,7 @@ app_navbar_args <- function() if (utils::packageVersion("bslib") >= "0.9.0") {
 app_title <- function() shiny::span(shiny::icon("compact-disc"), " Discofox Analytics")
 APP_TABS <- c("Übersicht" = "house", "Paare" = "user-group", "Personen" = "user", "Paar vs. Paar" = "scale-balanced",
               "Karte" = "map-location-dot", "Hall of Fame" = "trophy", "Wertungsrichter" = "gavel",
-              "Geschichte" = "landmark", "DAT" = "circle-nodes", "Methodik" = "database")
+              "TAF" = "chart-column", "Geschichte" = "landmark", "DAT" = "circle-nodes", "Methodik" = "database")
 
 # Suchmaschinen: FALSE = Seite trägt "noindex" (solange die Website im Test ist)
 SUCHMASCHINEN_FREIGEBEN <- FALSE

@@ -4,7 +4,7 @@
 # Die interaktive App (Shinylive) muss beim ersten Besuch R im Browser laden (~30 s).
 # Deshalb erzeugt dieses Skript beim Bauen fertige Inhalte, die ohne R sofort da sind:
 #   _site/index.html          Übersicht + Gerüst aller Reiter (dieselben Funktionen wie in der App)
-#   _site/daten/<reiter>.json  Karte, Hall of Fame, Wertungsrichter, Geschichte, DAT, Methodik (Standardauswahl)
+#   _site/daten/<reiter>.json  Karte, Hall of Fame, Wertungsrichter, TAF, Geschichte, DAT, Methodik (Standardauswahl)
 #   _site/daten/paar/<id>.json eine fertige Seite je Paar, dazu daten/paare.json für die Suche
 # R (Shinylive, unter app/) wird nur noch für Personen, Paar vs. Paar und freie Filter gebraucht.
 # Verhalten im Browser: 03_app/start/start.js, Aussehen: 03_app/start/start.css
@@ -142,9 +142,10 @@ startseite_bauen <- function(site, app_dir, app_url = "app/") {
     "Karte" = "Turnierorte, TAF-Gebiete, Reisewege der Paare und IDO-Nationen.",
     "Hall of Fame" = "Ranglisten aller Zeiten: Titel, Siege, Ranglistenpunkte, Rekorde.",
     "Wertungsrichter" = "Die TAF-Wertungsrichter Discofox mit Rolle und Lizenz.",
-    "Geschichte" = "Discofox seit den 1970ern: Meilensteine, Klassen und Altersgruppen im Wandel.",
+    "TAF" = "Alle Deutschen Meister, Teilnehmerzahlen, Klassen und Altersgruppen im Wandel, Einstieg neuer Paare.",
+    "Geschichte" = "Discofox seit den 1970ern: Zeitleiste mit Quellen und die Ressortleiter.",
     "DAT" = "Der zweite Verband: Turniere und Meister des Deutschen Amateur Turnieramts.",
-    "Methodik" = "Datenquellen, Abdeckung je Jahr, Zählregeln und bekannte Lücken.")
+    "Methodik" = "Abdeckung je Jahr, Quellen, Zählregeln und bekannte Lücken.")
   kacheln <- shiny::div(class = "df-tiles", lapply(names(REITER_TEXT), function(t)
     shiny::tags$a(href = paste0("#", .slug(t)), class = "df-tile", onclick = sprintf("dfOpen({tab: '%s'}); return false;", t),
       shiny::div(class = "df-tile-head", ic(env$APP_TABS[[t]]), " ", t), shiny::div(class = "df-tile-text", REITER_TEXT[[t]]))))
@@ -196,17 +197,18 @@ startseite_bauen <- function(site, app_dir, app_url = "app/") {
       list(kopf = leiste("Alle Jahre in der Standardauswahl. Spalten lassen sich per Klick sortieren.", knopf("Hall of Fame")))),
     "Wertungsrichter" = if (!is.null(db$judges)) .reiter("judges", env$mod_judges_ui("judges", env$judges_public(db$judges)), env$mod_judges_server, srv,
       varianten = list(filter = c("all", "active", "sup", "dancer"), sort = c("az", "erfolg"))),
-    "Geschichte" = c(.reiter("hist", env$mod_history_ui("hist"), env$mod_history_server, srv,
+    "TAF" = c(.reiter("taf", env$mod_taf_ui("taf"), env$mod_taf_server, srv,
       extra = list(tf_types = c("DM", "DC", "GM", "Nord", "Ost", "West", "Süd")),
       varianten = list(tf_metric = c("pairs", "starts"), tf_level = c("perf", "S", "all")),
       nach = function(r) {                       # Gebietsmeisterschaften erst per Klick in die Legende zeigen
-        k <- "hist-tf_plot"; if (is.null(r[[k]]$v)) return(r)
+        k <- "taf-tf_plot"; if (is.null(r[[k]]$v)) return(r)
         f <- jsonlite::fromJSON(r[[k]]$v, simplifyVector = FALSE)
         f$data <- lapply(f$data, function(t) { if (isTRUE(t$name %in% gebiete)) t$visible <- "legendonly"; t })
         r[[k]]$v <- as.character(jsonlite::toJSON(f, auto_unbox = TRUE, null = "null", digits = NA)); r }),
       list(feld = leiste(wahl("tf_metric", "Kennzahl", c("Paare (verschieden)" = "pairs", "Starts (inkl. Doppelstarts)" = "starts")),
                          wahl("tf_level", "Klassen", c("Nur Leistungsklassen (D–S)" = "perf", "Nur S-Klassen" = "S", "Alle inkl. Nachwuchs/Kür" = "all")),
                          "Gebietsmeisterschaften: in der Legende anklicken. 2020/21: Corona. 2005–2007 lückenhaft."))),
+    "Geschichte" = .reiter("hist", env$mod_history_ui("hist"), env$mod_history_server, srv),
     "DAT" = .reiter("dat", env$mod_dat_ui("dat"), env$mod_dat_server, srv),
     "Methodik" = .reiter("data", env$mod_data_ui("data"), env$mod_data_server, srv, varianten = list(years_sys = c("beide", "TAF", "IDO"))))
   R <- Filter(Negate(is.null), R)

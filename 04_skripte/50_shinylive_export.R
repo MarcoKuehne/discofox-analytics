@@ -23,7 +23,7 @@ WASM_PAKETE <- CI      # GitHub: Pakete mitliefern; lokal aus dem webR-Repositor
 
 # ---- Was öffentlich wird ---------------------------------------------------------
 # Tabellen, die die App nicht braucht oder die intern bleiben
-WEG_TABELLEN <- c("competitions", "dat_comps", "raw_files")
+WEG_TABELLEN <- c("competitions", "dat_comps", "raw_files", "judges_hist")
 # Spalten, die die App nicht nutzt (Prüf-/Rohfelder, Zwischenwerte)
 WEG_SPALTEN <- list(
   starts       = c("start_id", "date_precision", "discipline_raw", "category_raw", "place_raw", "beaten", "team_name", "music",
@@ -49,7 +49,9 @@ judges_oeffentlich <- function(db) {
   # (Jahre, Klasse, Starts, Anzahl Titel). Volle Namen und Personen-Schlüssel bleiben lokal.
   # Nur belegte Zuordnungen; unsichere erscheinen ohne Laufbahn.
   if (is.data.frame(db$judges)) {
-    db$judges$person_id[!db$judges$sicherheit %in% "belegt"] <- NA
+    unsicher <- !db$judges$sicherheit %in% "belegt"
+    db$judges$person_id[unsicher] <- NA
+    for (k in intersect(c("wr_taf", "wr_von", "wr_bis"), names(db$judges))) db$judges[[k]][unsicher] <- NA
     env <- new.env(); for (f in list.files(file.path("03_app", "R"), pattern = "\\.R$", full.names = TRUE)) sys.source(f, envir = env)
     j <- as.data.frame(env$judges_laufbahn(db))
     db$judges <- j[, intersect(c("kurzname", "rolle", "lizenz", "aktiv", env$LAUFBAHN_SPALTEN), names(j))]
@@ -62,8 +64,6 @@ oeffentlich <- function(db) {
   db <- judges_oeffentlich(db)          # zuerst: braucht noch die volle Datenbank
   db[intersect(WEG_TABELLEN, names(db))] <- NULL
   for (t in names(WEG_SPALTEN)) if (is.data.frame(db[[t]])) db[[t]] <- db[[t]][, setdiff(names(db[[t]]), WEG_SPALTEN[[t]]), drop = FALSE]
-  # Archiv-Wertungsgerichte 2000–2006: Namen wie im discofox.de-Archiv veröffentlicht, ohne Verknüpfung zu Tänzern
-  if (is.data.frame(db$judges_hist)) db$judges_hist$person_id <- NA_character_
   db
 }
 

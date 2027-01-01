@@ -1,5 +1,5 @@
 # =============================================================================
-# mod_data.R – Übersicht, Daten & Quellen (Abdeckung, Quellen, Methodik)
+# mod_data.R – Übersicht und Methodik (Abdeckung, Quellen, Zählregeln)
 # =============================================================================
 
 mod_overview_ui <- function(id) {
@@ -220,7 +220,7 @@ SOURCES <- tibble::tribble(
     "https://web.archive.org/web/2019/http://www.discofox-turnierinfo.de/",
   "discofox-turnierinfo.de Jahreslisten (Webarchiv)", "1998–2000", "Je Jahr eine Tabelle aller Paare mit Platz bei NDM, SDM, WDM, DC und DM (Klassen Rising Star, Hauptklasse, Starklasse); Liste 2000 ohne DM 2000; Termine teils nur als Monat bekannt", "B – Archiv",
     "https://web.archive.org/web/2003/http://www.discofox-turnierinfo.de/Ergebnisse+Rangliste/Ergebnisse/DF-1999.pdf",
-  "TAF-Ranglisten (Platz aus Punkten berechnet)", "2002–2015", "Offizielle Jahresranglisten nennen je Paar die Punkte jedes Turniers. Die Punkte folgen aus Platz und Zahl der Paare. Geht die Rechnung für eine Klasse auf, steht die Reihenfolge fest – sonst wird die Klasse nicht verwendet. Gegenprobe an bekannten Ergebnissen 2004–2019: 6.418 Plätze verglichen, 98 % gleich, 99,7 % höchstens einen Platz daneben. Die Listen nennen meist nur Nachnamen; übernommen werden Paare, die eindeutig zuzuordnen sind. So sind 43 Turniere dazugekommen, u. a. die DM 2005 und 2006 und fast alle Gebietsmeisterschaften 2005–2007.", "B – abgeleitet aus offiziellen Ranglisten",
+  "TAF-Ranglisten (Platz aus Punkten berechnet)", "2002–2019", "Offizielle Jahresranglisten nennen je Paar die Punkte jedes Turniers. Die Punkte folgen aus Platz und Zahl der Paare. Geht die Rechnung für eine Klasse auf, steht die Reihenfolge fest – sonst wird die Klasse nicht verwendet. Gegenprobe an bekannten Ergebnissen 2004–2019: 6.531 Plätze verglichen, 98 % gleich, 99,7 % höchstens einen Platz daneben. Die Listen nennen meist nur Nachnamen; übernommen werden Paare, die eindeutig zuzuordnen sind. So sind 45 Turniere dazugekommen, u. a. die DM 2005 und 2006 und fast alle Gebietsmeisterschaften 2005–2007, dazu einzelne Klassen bei 34 weiteren Turnieren.", "B – abgeleitet aus offiziellen Ranglisten",
     "https://web.archive.org/web/2019/http://www.discofox-turnierinfo.de/Ergebnisse+Rangliste/Rangliste/",
   "TAF Jahresranglisten (PDF)", "2022–2026", "Ranglistenpunkte je Turnier (Abgleich und Ergänzung)", "A – offiziell (Punkte)",
     "https://taf-germany.de/turniere/turnier-kalender/discofox-turnierinfo/",
@@ -249,73 +249,59 @@ mod_data_ui <- function(id) {
                   shiny::tags$details(class = "small df-muted", shiny::tags$summary("Welche Quelle deckt welche Jahre ab?"),
                     shiny::tags$b("TAF-Datenbank"), " = taf.k5v.de, ab 2007 · ", shiny::tags$b("alte TAF-Datenbank"), " = jkbserv.de, 2004 · ",
                     shiny::tags$b("discofox-turnierinfo.de"), " = Ergebnislisten 2001–2017 und Jahreslisten 1998–2000 (Webarchiv) · ",
-                    shiny::tags$b("discofox.de"), " = Archiv von Walter Schmidt 2000–2006 · ", shiny::tags$b("aus Ranglisten berechnet"), " = Platz aus den Punkten der offiziellen TAF-Ranglisten 2002–2015 · ",
+                    shiny::tags$b("discofox.de"), " = Archiv von Walter Schmidt 2000–2006 · ", shiny::tags$b("aus Ranglisten berechnet"), " = Platz aus den Punkten der offiziellen TAF-Ranglisten 2002–2019 · ",
                     shiny::tags$b("IDO-Archiv"), " = ido-dance.com ab 2007 · ", shiny::tags$b("Turnierbüro"), " = come2dance.at, Seefeld 2005/2006. ",
                     "Vor 1998 (erste DM 1993 Limburg, erste IDO-WM 1992 Basel) sind nur die Ereignisse belegt – siehe Reiter „Geschichte“.")),
       bslib::layout_columns(col_widths = c(7, 5),
         bslib::card(full_screen = TRUE, bslib::card_header("Starts je Jahr × Quelle"), plotlyOutput(ns("heat"), height = "360px")),
         bslib::card(bslib::card_header("Bekannte Lücken"), shiny::uiOutput(ns("gaps_txt")), DTOutput(ns("gaps"))))),
     bslib::nav_panel("Quellen", DTOutput(ns("sources"))),
-    bslib::nav_panel("Archiv: Wertungsgerichte 2000–2006",
-      note(shiny::tags$b("Historisch / anekdotisch: "), "Wertungsgerichte, die das discofox.de-Archiv 2000–2006 mit vollem Namen veröffentlicht hat – ",
-           "nicht identisch mit der heutigen TAF-Liste und nur für einzelne Turniere überliefert. Spalte „Verband“: TAF-Meisterschaften (NDM 2000, WDM 2001, DM 2002), ",
-           "IDO (EM 2001, WM 2005) und offene Turniere (z. B. JUST FOR FUN, Bodensee Cup). Aktuelle TAF-Ergebnislisten (taf.k5v.de) nennen keine Wertungsrichter."),
-      bslib::layout_columns(col_widths = c(5, 7),
-        DTOutput(ns("hist_people")),
-        DTOutput(ns("hist_table")))),
-    bslib::nav_panel("Methodik",
-      shiny::HTML(paste0(
-        "<h5>Was ist ein „Start“?</h5><p>Ein Start ist ein Paar in einem Wettbewerb (Turnier × Altersgruppe × Startklasse bzw. Kür/Formation). ",
-        "Tanzt ein Paar am selben Tag in zwei Altersgruppen (z. B. Erwachsene S und Erwachsene 2 S), sind das zwei Starts – so wie in den offiziellen Ergebnislisten. ",
-        "Ebenso ein <b>Hochstart</b> in zwei verschiedenen Feldern. Steht dagegen <i>dasselbe</i> Feld in der TAF-Datenbank doppelt unter zwei Klassen ",
-        "(gleiche Paare, gleiche Plätze, z. B. DM 2009), zählt es nur einmal – in der Klasse, in der die Paare tatsächlich tanzen. ",
-        "Die DM-Kür (in der Quelle oft als „Paare · Frei“ geführt) ist ein Sonderwettbewerb ohne Startklasse und ohne Ranglistenpunkte.</p>",
-        "<h5>Paare und Personen</h5><p>Ein Paar bleibt ein Paar, auch wenn jemand heiratet und den Namen ändert – die gemeinsame Geschichte wird zusammengeführt. ",
-        "Im Reiter „Personen“ lässt sich zusätzlich die Karriere einer einzelnen Person über alle Partner hinweg verfolgen.</p>",
-        "<h5>Aktiv</h5><p>Ein Paar oder eine Person gilt als <b>aktiv</b>, wenn es in den letzten 24 Monaten vor dem jüngsten erfassten Turnier mindestens einmal gestartet ist ",
-        "(angelehnt an die Ranglisten; nach längerer Pause wird in der TAF neu gesichtet).</p>",
-        "<h5>Titel</h5><p><b>Meistertitel</b> = Deutscher Meister (S-Klasse, Kür, Formation) sowie IDO-Welt- und Europameister. ",
-        "<b>Gebietsmeistertitel</b> (Nord/Ost/West/Süd nach Reglement B.11) werden getrennt gezählt. Siege im Deutschland Cup oder bei den German Masters ",
-        "sind normale Siege; Siege in C/B/A bei Meisterschaften heißen Klassensiege.</p>",
-        "<h5>Leistungsindex</h5><p>Anteil der geschlagenen Paare: 100 % = Sieg, 0 % = letzter Platz. Macht Turniere unterschiedlicher Größe vergleichbar.</p>",
-        "<h5>Elo-Zahl</h5><p>Stärkezahl wie im Schach: Start bei 1500, jedes Turnier verschiebt sie um höchstens 32 Punkte – abhängig davon, wen man geschlagen hat. ",
-        "Ausführliche Erklärung im Reiter „Paare“.</p>",
-        "<h5>Heimatgebiet</h5><p>Bundesland des Vereins (bzw. das Gebiet der am häufigsten besuchten Gebietsmeisterschaft), zugeordnet zu den TAF-Gebieten Nord, Ost, West, Süd (Reglement B.9.1).</p>",
-        "<h5>Wettbewerbsebenen</h5><p>Leistungsklassen zählen überall; Hobby-/Breitensport und Jack & Jill (zugeloste Partner) fließen nicht in Elo, Titel und Rekorde ein.</p>",
-        "<h5>Schreibweisen</h5><p>Discofox, Disco Fox, DiscoFox, Hustle, Discoswing, Swing-Fox, Rockfox sowie IDO „Disco Hustle/Fox/Swing“ werden als eine Disziplin behandelt (TAF-Reglement F.2). ",
-        "Vereinsnamen werden vereinheitlicht (z. B. „Frankfurt Oder“ = „Frankfurt (Oder)“).</p>"))),
-    bslib::nav_panel("Klassen & Reglement",
-      shiny::HTML(paste0(
-        "<h5>TAF Discofox (Reglement Stand 02.03.2026, Kap. F.2)</h5><ul>",
-        "<li>Startklassen C, B, A, S sowie Kür; Formationen und Jack & Jill altersübergreifend</li>",
-        "<li>Altersklassen 2026: Kinder ≤ 12 · Junioren 1 (13–14) · Junioren 2 (15–16) · Erwachsene 1 ab 17 · Erwachsene 2 ab 31 · Senioren ab 50</li>",
-        "<li>Turnierformen: DM (Qualifikation) · Deutschland Cup · German Masters · Gebietsmeisterschaften · Regionale Turniere</li>",
-        "<li>Aufstiegspunkte: Gebietsmeisterschaft/DC/GM/DM 2 Punkte je geschlagenem Paar (max. 50), regional 1 Punkt (max. 25); Mindestpunkte 20/18/…/2 bzw. 10/9/…/1</li>",
-        "<li>Aufstieg: 5 Platzierungen + 150 Punkte oder 400 Punkte; DM-Sieger unterhalb S steigt direkt auf</li>",
-        "<li>Doppelstart Erwachsene S + Erwachsene 2/3: nur in den jeweiligen S-Klassen</li></ul>",
-        "<p>Historische Bezeichnungen: Hauptgruppe (HGR) = Erwachsene; HGR II = Erwachsene 2; „Senioren [DiscoFox]“ 2008–2013 = Vorläufer von Hauptgruppe 2.</p>")))
+    bslib::nav_panel("Zählregeln",
+      note("So werden Starts, Titel und Kennzahlen in dieser Datenbank gezählt, und so sind alte Klassen und Altersgruppen den heutigen zugeordnet."),
+      bslib::layout_columns(col_widths = bslib::breakpoints(sm = 12, xl = c(6, 6)),
+        bslib::card(bslib::card_header("Starts, Paare, Titel"), shiny::div(class = "df-text", shiny::HTML(paste0(
+          "<h6>Start</h6><p>Ein Start ist ein Paar in einem Wettbewerb (Turnier × Altersgruppe × Startklasse bzw. Kür oder Formation). ",
+          "Tanzt ein Paar am selben Tag in zwei Altersgruppen, sind das zwei Starts, genau wie in den Ergebnislisten.</p>",
+          "<h6>Falsch veröffentlichte Listen</h6><p>In der TAF-Datenbank steht bei 39 Wettbewerben die Ergebnisliste einer anderen Klasse (z. B. DM 2009 B, DM 2019 Junioren). ",
+          "Diese Listen zählen nicht. Wo es geht, sind die echten Plätze aus den Ranglisten berechnet.</p>",
+          "<h6>Paare und Personen</h6><p>Ein Paar bleibt ein Paar, auch wenn jemand heiratet und den Namen ändert. Im Reiter „Personen“ steht die Laufbahn über alle Partner hinweg.</p>",
+          "<h6>Aktiv</h6><p>Mindestens ein Start in den 24 Monaten vor dem jüngsten erfassten Turnier.</p>",
+          "<h6>Titel</h6><p><b>Meistertitel</b> = Deutscher Meister (S-Klasse, Kür, Formation) sowie IDO-Welt- und Europameister. <b>Gebietsmeistertitel</b> (Nord, Ost, West, Süd) zählen getrennt. ",
+          "Siege beim Deutschland Cup und bei den German Masters sind normale Siege, Siege in C, B und A bei Meisterschaften heißen Klassensiege.</p>")))),
+        bslib::card(bslib::card_header("Kennzahlen und Zuordnung"), shiny::div(class = "df-text", shiny::HTML(paste0(
+          "<h6>Leistungsindex</h6><p>Anteil der geschlagenen Paare: 100 % = Sieg, 0 % = letzter Platz. So lassen sich Turniere verschiedener Größe vergleichen.</p>",
+          "<h6>Elo-Zahl</h6><p>Stärkezahl wie im Schach: Start bei 1500, jedes Turnier verschiebt sie um höchstens 32 Punkte, je nachdem, wen man geschlagen hat. Mehr dazu im Reiter „Paare“.</p>",
+          "<h6>Heimatgebiet</h6><p>Bundesland des Vereins, ersatzweise das Gebiet der am häufigsten besuchten Gebietsmeisterschaft, zugeordnet zu Nord, Ost, West, Süd (Reglement B.9.1).</p>",
+          "<h6>Schreibweisen</h6><p>Discofox, Hustle, Discoswing, Swing-Fox, Rockfox und die IDO-Disziplin „Disco Hustle/Fox/Swing“ gelten als eine Disziplin (Reglement F.2). Vereinsnamen sind vereinheitlicht: gleiche Schulen und Vereine mit verschiedenen Schreibweisen zählen zusammen, Umbenennungen nicht.</p>"))))),
+      bslib::card(bslib::card_header("Klassen und Altersgruppen"), shiny::HTML(paste0(
+        "<p>Alte Namen sind den heutigen Gruppen zugeordnet. Wie sich das System entwickelt hat, zeigt der Reiter „TAF“ unter „Klassen &amp; Altersgruppen“.</p><ul>",
+        "<li><b>Erwachsene 1</b> (ab 17): bis 2019 Hauptgruppe. Vor 2006 gab es nur diese eine Gruppe.</li>",
+        "<li><b>Erwachsene 2</b> (ab 31): 2006 bis 2013 Senioren, dann bis 2019 Hauptgruppe II.</li>",
+        "<li><b>Erwachsene 3</b> (ab 50): 2016 Senioren, 2017 bis 2019 Hauptgruppe III.</li>",
+        "<li><b>Junioren</b>: bis 2016 Schüler. Tanzen ohne Leistungsklassen.</li>",
+        "<li><b>S-Klasse</b>: bis 2001 Starklasse. Rising Star und Hauptklasse (bis 2001) haben keine heutige Entsprechung und bleiben eigene Klassen.</li>",
+        "<li><b>Kür und Formation</b>: eigene Wettbewerbe ohne Altersgruppe, Klasse und Ranglistenpunkte.</li></ul>",
+        "<p><b>Reglement 2026 und 2027 in Kürze:</b> Klassen C, B, A, S und Kür. Gebietsmeisterschaft, Deutschland Cup, German Masters und DM bringen 2 Punkte je geschlagenem Paar (max. 50), ",
+        "regionale Turniere 1 Punkt (max. 25), jeweils mit Mindestpunkten nach Platz. Aufstieg mit 5 Platzierungen und 150 Punkten oder mit 400 Punkten, der DM-Sieger unterhalb S steigt direkt auf.</p>"))),
+      bslib::card(bslib::card_header("Was zählt wo? Wettbewerbsebenen"),
+        shiny::HTML(paste0("<ul class='mb-2'>",
+          "<li><b>Leistungsklasse:</b> D, C, B, A, S, früher Rising Star, Hauptklasse, Starklasse, und alle IDO-Meisterschaften. Zählt überall.</li>",
+          "<li><b>Nachwuchs (ohne Klasse):</b> Kinder, Schüler, Junioren. Zählt für Elo und Paarstatistik, nicht für S-Titel.</li>",
+          "<li><b>Kür und Formation:</b> eigene Wertungen mit eigenen Titeln.</li>",
+          "<li><b>Hobby/Breitensport</b> und <b>Spaßturnier:</b> sichtbar bei Paaren und Personen, aber ohne Elo, Titel, Ranglistenpunkte und Rekorde.</li>",
+          "<li><b>Jack &amp; Jill:</b> Partner werden zugelost, gewertet wird jede Person einzeln. Deshalb kein Elo und keine Paartitel.</li></ul>")),
+        DTOutput(ns("levels"))))
   )
 }
 
 mod_data_server <- function(id, db) {
   shiny::moduleServer(id, function(input, output, session) {
     s <- db$starts
-    public <- judges_public(db$judges)
-    output$hist_people <- renderDT({
-      db$judges_hist |> dplyr::group_by(Name = name) |>
-        dplyr::summarise(Einsätze = dplyr::n(), `davon TAF` = sum(verband == "TAF"), Jahre = paste(sort(unique(jahr)), collapse = ", "),
-                         `heute TAF-WR` = ifelse(any(name %in% db$judges$voller_name), "ja", ""),
-                         `selbst getanzt` = ifelse(any(!is.na(person_id)), "ja", ""), .groups = "drop") |>
-        dplyr::arrange(dplyr::desc(Einsätze)) |>
-        (\(x) if (public) dplyr::select(x, -`heute TAF-WR`, -`selbst getanzt`) else x)() |>
-        datatable(rownames = FALSE, options = list(dom = "ftp", pageLength = 10, scrollX = TRUE, language = DT_DE))
-    })
-    output$hist_table <- renderDT({
-      db$judges_hist |> dplyr::group_by(Jahr = jahr, Turnier = turnier, Verband = verband, source = quelle_url) |>
-        dplyr::summarise(Wertungsgericht = paste(name, collapse = ", "), .groups = "drop") |>
-        dplyr::mutate(Quelle = sprintf('<a href="%s" target="_blank">Ergebnisliste</a>', source)) |>
-        dplyr::select(Jahr, Turnier, Verband, Wertungsgericht, Quelle) |>
-        datatable(rownames = FALSE, escape = FALSE, options = list(dom = "tp", pageLength = 10, scrollX = TRUE, language = DT_DE))
+    output$levels <- renderDT({
+      s |> dplyr::count(Ebene = level, federation) |>
+        pivot_wide("Ebene", "federation", "n", fill = 0) |>
+        dplyr::mutate(Gesamt = rowSums(dplyr::across(where(is.numeric)))) |> dplyr::arrange(dplyr::desc(Gesamt)) |>
+        datatable(rownames = FALSE, options = list(dom = "t", pageLength = 20, scrollX = TRUE))
     })
     output$years <- renderPlotly({
       x <- s |> dplyr::mutate(sys = dplyr::case_when(federation == "IDO" ~ "IDO", TRUE ~ "TAF"),
@@ -369,7 +355,8 @@ mod_data_server <- function(id, db) {
         shiny::tags$li("Deutsche Meisterschaft 2000: kein Ergebnis gefunden, auch die Jahresliste 2000 lässt die Spalte leer."),
         shiny::tags$li("2005–2007: die meisten Turniere sind aus Ranglisten berechnet; einzelne Klassen (vor allem D und Senioren) und Paare fehlen."),
         shiny::tags$li("Kürmeisterschaften 2010, 2011 und 2019: Plätze 1 bis 6 bzw. 1 bis 8 aus Zeitschriften und Videos, die übrigen Paare fehlen."),
-        shiny::tags$li("Quellenkonflikte DM 2008 A, German Masters 2008 S, Regio Cup 2016 A: Archiv und TAF-Datenbank zeigen verschiedene Felder – beide sind erfasst, Klärung offen."),
+        shiny::tags$li("Bei 39 Wettbewerben 2008–2026 zeigt die TAF-Datenbank die Liste einer anderen Klasse. Diese Listen zählen hier nicht; die echten Plätze sind, soweit möglich, aus den Ranglisten berechnet."),
+        shiny::tags$li("German Masters 2008 S: Archiv und TAF-Datenbank nennen verschiedene Felder, Klärung offen."),
         shiny::tags$li("Formationen: Mitglieder sind in den Ergebnislisten nicht genannt."))))
     output$gaps <- renderDT(gaps_x() |> dplyr::transmute(Datum = date_from, Turnier = event_title,
                                                          Stand = ifelse(n > 0, paste0("ergänzt (", n, " Starts)"), ifelse(spass, "offen (Spaßturnier)", "offen"))) |>

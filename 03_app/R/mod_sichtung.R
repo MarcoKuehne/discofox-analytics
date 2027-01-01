@@ -2,7 +2,7 @@
 # mod_sichtung.R – Sichtung & Einstieg: In welcher Klasse fangen Paare an?
 # Die TAF veröffentlicht Sichtungsrunden fast nie. Gezeigt wird deshalb die erste erfasste Startklasse eines
 # Paares – sie ist das Ergebnis der Sichtung. Gilt für neue Paare, Partnerwechsel und Rückkehr nach Pause.
-# Wird im Reiter „Geschichte“ eingebunden (gleicher Namensraum).
+# Wird im Reiter „TAF“ eingebunden (gleicher Namensraum).
 # =============================================================================
 SI_AB <- 2017                                    # seitdem durchgehend die heutigen Klassen C/B/A/S (D endet 2014, 2016 ohne C); frühere Starts zählen nur als Vorgeschichte
 SI_KL <- c("D", "C", "B", "A", "S")               # D nur für „Klasse vorher“

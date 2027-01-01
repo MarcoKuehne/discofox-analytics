@@ -38,6 +38,7 @@ main_ui <- do.call(bslib::page_navbar, c(app_navbar_args(), list(
   tab("Hall of Fame", mod_hof_ui("hof", YEARS)),
   # Website: Wertungsrichter nur mit den TAF-Bezeichnungen (Kürzel), ohne interne Namenszuordnung
   if (!is.null(DB$judges)) tab("Wertungsrichter", mod_judges_ui("judges", judges_public(DB$judges))),
+  tab("TAF", mod_taf_ui("taf")),
   tab("Geschichte", mod_history_ui("hist")),
   tab("DAT", mod_dat_ui("dat")),
   tab("Methodik", mod_data_ui("data")),
@@ -54,6 +55,7 @@ server <- function(input, output, session) {
   mod_h2h_server("h2h", DB, DEFAULT_PAIR)
   mod_map_server("map", DB)
   mod_hof_server("hof", DB)
+  mod_taf_server("taf", DB, session)
   mod_history_server("hist", DB)
   mod_dat_server("dat", DB)
   mod_data_server("data", DB)
