@@ -20,6 +20,10 @@
     $a(".df-plotly", root).forEach(function (e) {
       if (!e._df || !sichtbar(e)) return;
       var f = e._df; e._df = null;
+      if (matchMedia("(pointer: coarse)").matches) {        // Handy: keine Werkzeugleiste über den Balken, Wischen scrollt die Seite (außer auf Karten)
+        f.config = Object.assign({}, f.config, { displayModeBar: false });
+        if (!f.data.some(function (d) { return /map|geo/.test(d.type || ""); })) f.layout = Object.assign({}, f.layout, { dragmode: false });
+      }
       plotly().then(function () { return Plotly.react(e, f.data, f.layout || {}, f.config || {}); })
         .then(function () { setTimeout(function () { if (sichtbar(e)) Plotly.Plots.resize(e); }, 100); })
         .catch(function () { e._df = f; e.textContent = "Diagramm konnte nicht geladen werden."; });

@@ -44,15 +44,24 @@ WEG_SPALTEN <- list(
   reisen       = c("heimat_geschaetzt"),
   reisen_paare = c("heimturniere", "weitestes", "weitestes_ort", "weitestes_km", "km_schnitt"))
 
-oeffentlich <- function(db) {
-  db[intersect(WEG_TABELLEN, names(db))] <- NULL
-  for (t in names(WEG_SPALTEN)) if (is.data.frame(db[[t]])) db[[t]] <- db[[t]][, setdiff(names(db[[t]]), WEG_SPALTEN[[t]]), drop = FALSE]
-  # TAF-Wertungsrichter: nur die Angaben der TAF-Liste (Kürzel, Rolle, Lizenz, Status).
-  # Die intern recherchierte Zuordnung Kürzel → voller Name/Tanzlaufbahn bleibt lokal.
+judges_oeffentlich <- function(db) {
+  # TAF-Wertungsrichter: Angaben der TAF-Liste plus fertig gerechnete Tanzlaufbahn unter dem Kürzel
+  # (Jahre, Klasse, Starts, Anzahl Titel). Volle Namen und Personen-Schlüssel bleiben lokal.
+  # Nur belegte Zuordnungen; unsichere erscheinen ohne Laufbahn.
   if (is.data.frame(db$judges)) {
-    db$judges <- db$judges[, intersect(c("kurzname", "rolle", "lizenz", "aktiv"), names(db$judges))]
+    db$judges$person_id[!db$judges$sicherheit %in% "belegt"] <- NA
+    env <- new.env(); for (f in list.files(file.path("03_app", "R"), pattern = "\\.R$", full.names = TRUE)) sys.source(f, envir = env)
+    j <- as.data.frame(env$judges_laufbahn(db))
+    db$judges <- j[, intersect(c("kurzname", "rolle", "lizenz", "aktiv", env$LAUFBAHN_SPALTEN), names(j))]
     db$judges[c("voller_name", "alias", "sicherheit", "person_id")] <- NA_character_
   }
+  db
+}
+
+oeffentlich <- function(db) {
+  db <- judges_oeffentlich(db)          # zuerst: braucht noch die volle Datenbank
+  db[intersect(WEG_TABELLEN, names(db))] <- NULL
+  for (t in names(WEG_SPALTEN)) if (is.data.frame(db[[t]])) db[[t]] <- db[[t]][, setdiff(names(db[[t]]), WEG_SPALTEN[[t]]), drop = FALSE]
   # Archiv-Wertungsgerichte 2000–2006: Namen wie im discofox.de-Archiv veröffentlicht, ohne Verknüpfung zu Tänzern
   if (is.data.frame(db$judges_hist)) db$judges_hist$person_id <- NA_character_
   db

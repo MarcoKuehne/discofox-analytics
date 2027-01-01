@@ -220,7 +220,7 @@ SOURCES <- tibble::tribble(
     "https://web.archive.org/web/2019/http://www.discofox-turnierinfo.de/",
   "discofox-turnierinfo.de Jahreslisten (Webarchiv)", "1998–2000", "Je Jahr eine Tabelle aller Paare mit Platz bei NDM, SDM, WDM, DC und DM (Klassen Rising Star, Hauptklasse, Starklasse); Liste 2000 ohne DM 2000; Termine teils nur als Monat bekannt", "B – Archiv",
     "https://web.archive.org/web/2003/http://www.discofox-turnierinfo.de/Ergebnisse+Rangliste/Ergebnisse/DF-1999.pdf",
-  "TAF-Ranglisten (Platz aus Punkten berechnet)", "2004–2008", "Offizielle Jahresranglisten nennen je Paar die Punkte jedes Turniers. Wo die Punkte eines Turniers lückenlos der Regel „2 bzw. 1 Punkt je geschlagenem Paar“ folgen, ist die Reihenfolge eindeutig. Geprüft an 600 bekannten Ergebnissen: 97–100 % gleich. Nur Nachnamen – nur Paare, die eindeutig bekannten Paaren zuzuordnen sind; neue Turniere v. a. 2005/2006 (u. a. DM 2005 und 2006).", "B – abgeleitet aus offiziellen Ranglisten",
+  "TAF-Ranglisten (Platz aus Punkten berechnet)", "2002–2015", "Offizielle Jahresranglisten nennen je Paar die Punkte jedes Turniers. Die Punkte folgen aus Platz und Zahl der Paare. Geht die Rechnung für eine Klasse auf, steht die Reihenfolge fest – sonst wird die Klasse nicht verwendet. Gegenprobe an bekannten Ergebnissen 2004–2019: 6.418 Plätze verglichen, 98 % gleich, 99,7 % höchstens einen Platz daneben. Die Listen nennen meist nur Nachnamen; übernommen werden Paare, die eindeutig zuzuordnen sind. So sind 43 Turniere dazugekommen, u. a. die DM 2005 und 2006 und fast alle Gebietsmeisterschaften 2005–2007.", "B – abgeleitet aus offiziellen Ranglisten",
     "https://web.archive.org/web/2019/http://www.discofox-turnierinfo.de/Ergebnisse+Rangliste/Rangliste/",
   "TAF Jahresranglisten (PDF)", "2022–2026", "Ranglistenpunkte je Turnier (Abgleich und Ergänzung)", "A – offiziell (Punkte)",
     "https://taf-germany.de/turniere/turnier-kalender/discofox-turnierinfo/",
@@ -228,8 +228,8 @@ SOURCES <- tibble::tribble(
     "https://taf-germany.de/offizielles/taf-regeln/",
   "TAF-Wertungsrichterliste Discofox", "2026", "Vornamen, Rollen und Lizenzen der Wertungsrichter", "A – offiziell",
     "https://taf-germany.de/turniere/taf-wertungsrichter/taf-wertungsrichter-discofox/index.html",
-  "Ergänzungen (Presse, Ranglisten)", "1994–2026", "Ergänzungen aus Presseberichten und Ranglisten – nur, wenn keine Primärquelle denselben Start abdeckt", "C – abgeleitet",
-    NA_character_
+  "Verbandszeitschriften und Turniervideos", "2008–2019", "Meisterschaften, deren Ergebnisseite fehlt: DM Formationen 2008, 2009 und 2011, DM Kür 2010, 2011 und 2019 (Tanz mit uns, swing & step, Videotitel von Malko Ling)", "B – Einzelbelege",
+    "https://www.tanzsport.de/files/tanzsport/tanzspiegel/gebietsteile/2011/2011_09_west.pdf"
 )
 
 mod_data_ui <- function(id) {
@@ -249,7 +249,7 @@ mod_data_ui <- function(id) {
                   shiny::tags$details(class = "small df-muted", shiny::tags$summary("Welche Quelle deckt welche Jahre ab?"),
                     shiny::tags$b("TAF-Datenbank"), " = taf.k5v.de, ab 2007 · ", shiny::tags$b("alte TAF-Datenbank"), " = jkbserv.de, 2004 · ",
                     shiny::tags$b("discofox-turnierinfo.de"), " = Ergebnislisten 2001–2017 und Jahreslisten 1998–2000 (Webarchiv) · ",
-                    shiny::tags$b("discofox.de"), " = Archiv von Walter Schmidt 2000–2006 · ", shiny::tags$b("aus Ranglisten berechnet"), " = Platz aus den Punkten der offiziellen TAF-Ranglisten 2004–2008 · ",
+                    shiny::tags$b("discofox.de"), " = Archiv von Walter Schmidt 2000–2006 · ", shiny::tags$b("aus Ranglisten berechnet"), " = Platz aus den Punkten der offiziellen TAF-Ranglisten 2002–2015 · ",
                     shiny::tags$b("IDO-Archiv"), " = ido-dance.com ab 2007 · ", shiny::tags$b("Turnierbüro"), " = come2dance.at, Seefeld 2005/2006. ",
                     "Vor 1998 (erste DM 1993 Limburg, erste IDO-WM 1992 Basel) sind nur die Ereignisse belegt – siehe Reiter „Geschichte“.")),
       bslib::layout_columns(col_widths = c(7, 5),
@@ -353,14 +353,26 @@ mod_data_server <- function(id, db) {
                            hovertemplate = "%{y}<br>%{x}: %{z} Starts<extra></extra>", showscale = FALSE)
       plotly_base(p, xaxis = list(title = "", dtick = 2), yaxis = list(title = ""), margin = list(l = 230))
     })
+    # Lücken der TAF-Datenbank: Liegt das Turnier (gleicher Tag ± 1, gleiche Art) inzwischen aus einer anderen Quelle vor?
+    gaps_x <- shiny::reactive({
+      s <- db$starts[db$starts$federation == "TAF" & !is.na(db$starts$event_date), ]; sonder <- s$start_type %in% c("Kür", "Formation")
+      db$taf_gaps |> dplyr::distinct(date_from, event_title) |> dplyr::arrange(date_from) |>
+        dplyr::mutate(spass = grepl("Spaß", event_title), n = vapply(seq_along(date_from), function(i) if (spass[i]) 0L else
+          sum(abs(as.numeric(s$event_date) - as.numeric(as.Date(date_from[i]))) <= 1 & sonder == grepl("Kür|Formationen", event_title[i])), 1L))
+    })
     output$gaps_txt <- shiny::renderUI(shiny::tagList(
       shiny::tags$ul(
-        shiny::tags$li(shiny::tags$b(nrow(db$taf_gaps)), " TAF-Discofox-Turniere 2008–2019 liefern auf taf.k5v.de HTTP 500 (Ergebnisse online nicht abrufbar)."),
+        shiny::tags$li(shiny::tags$b(nrow(gaps_x())), " Discofox-Turniere 2007–2016 sind bei der TAF nicht mehr abrufbar (Serverfehler). ",
+                       shiny::tags$b(sum(gaps_x()$n > 0)), " davon liegen aus anderen Quellen vor. Ganz offen: ", shiny::tags$b(sum(gaps_x()$n == 0 & !gaps_x()$spass)),
+                       " Turniere und ", sum(gaps_x()$spass), " Spaßturniere."),
         shiny::tags$li("IDO: 2020, 2021 und 2023 keine Discofox-WM/EM im IDO-Archiv (2020/21 Corona). EM 2019: Archiv nennt „Italy“ ohne Ort – tatsächlich Wałbrzych (Polen), 15.–17.03.2019, korrigiert."),
-        shiny::tags$li("2005–2007: nur NDM 2005, DC 2006/2007 und Regionalturniere 2007 erhalten; DM 2005–2007, GM 2006/07 und mehrere Gebietsmeisterschaften fehlen (Ergebnisseiten nie archiviert)."),
+        shiny::tags$li("Deutsche Meisterschaft 2000: kein Ergebnis gefunden, auch die Jahresliste 2000 lässt die Spalte leer."),
+        shiny::tags$li("2005–2007: die meisten Turniere sind aus Ranglisten berechnet; einzelne Klassen (vor allem D und Senioren) und Paare fehlen."),
+        shiny::tags$li("Kürmeisterschaften 2010, 2011 und 2019: Plätze 1 bis 6 bzw. 1 bis 8 aus Zeitschriften und Videos, die übrigen Paare fehlen."),
         shiny::tags$li("Quellenkonflikte DM 2008 A, German Masters 2008 S, Regio Cup 2016 A: Archiv und TAF-Datenbank zeigen verschiedene Felder – beide sind erfasst, Klärung offen."),
         shiny::tags$li("Formationen: Mitglieder sind in den Ergebnislisten nicht genannt."))))
-    output$gaps <- renderDT(db$taf_gaps |> dplyr::transmute(Jahr = year, Datum = date_from, Turnier = event_title, Ort = city) |>
+    output$gaps <- renderDT(gaps_x() |> dplyr::transmute(Datum = date_from, Turnier = event_title,
+                                                         Stand = ifelse(n > 0, paste0("ergänzt (", n, " Starts)"), ifelse(spass, "offen (Spaßturnier)", "offen"))) |>
                                   datatable(rownames = FALSE, options = list(pageLength = 8, dom = "tip", scrollX = TRUE)))
     output$sources <- renderDT(SOURCES |> dplyr::mutate(Link = ifelse(is.na(Link), "lokal", sprintf('<a href="%s" target="_blank">öffnen</a>', Link))) |>
                                      datatable(rownames = FALSE, escape = FALSE, options = list(dom = "t", scrollX = TRUE)))

@@ -31,7 +31,7 @@ mod_dat_ui <- function(id) {
   shiny::tagList(
     note(shiny::tags$b("DAT – Deutsches Amateur Turnieramt im BDT e.V."), " Eigener Verband mit eigenem Klassensystem und ohne internationale Anbindung an IDO-WM/EM. ",
          "Die Daten stehen hier getrennt: Sie fließen ", shiny::tags$b("nicht"), " in Gesamtzahlen, Elo, Titel, Hall of Fame oder Karte ein. ",
-         "Quelle: ", shiny::tags$a(href = DAT_RES_URL, target = "_blank", "DAT-Turnierergebnisse"), " (2017–2026, Stand 04.10.2026)."),
+         "Quelle: ", shiny::tags$a(href = DAT_RES_URL, target = "_blank", "DAT-Turnierergebnisse"), " (2017–2026, geprüft am 31.12.2026)."),
     bslib::navset_card_underline(
       bslib::nav_panel("Überblick",
         shiny::uiOutput(ns("kpis")),

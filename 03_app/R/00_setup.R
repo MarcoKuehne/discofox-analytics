@@ -42,9 +42,9 @@ load_db <- function() {
                   map_group = map_group(event_code, federation),
                   source_system = dplyr::recode(source_system,
                     "Altbestand v3: TAF Jahresendrangliste" = "TAF-Jahresranglisten (Ergänzung)",
-                    "Altbestand v3: Bestandsdaten" = "Presse/Ranglisten (Ergänzung)"))
+                    "Altbestand v3: Bestandsdaten" = "Zeitschriften und Videos (Einzelbelege)"))
   if (!is.null(db$coverage$source_system)) db$coverage$source_system <- dplyr::recode(db$coverage$source_system,
-    "Altbestand v3: TAF Jahresendrangliste" = "TAF-Jahresranglisten (Ergänzung)", "Altbestand v3: Bestandsdaten" = "Presse/Ranglisten (Ergänzung)")
+    "Altbestand v3: TAF Jahresendrangliste" = "TAF-Jahresranglisten (Ergänzung)", "Altbestand v3: Bestandsdaten" = "Zeitschriften und Videos (Einzelbelege)")
   db$events <- db$events |> dplyr::mutate(map_group = map_group(main_code, federation))
   # Auswahl: nur echte Paare, sortiert nach Aktivität
   p <- db$pairs |> dplyr::filter(grepl("^PAIR_", pair_id)) |>

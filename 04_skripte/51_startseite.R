@@ -195,7 +195,7 @@ startseite_bauen <- function(site, app_dir, app_url = "app/") {
     "Hall of Fame" = c(.reiter("hof", env$mod_hof_ui("hof", jahre), env$mod_hof_server, srv),
       list(kopf = leiste("Alle Jahre in der Standardauswahl. Spalten lassen sich per Klick sortieren.", knopf("Hall of Fame")))),
     "Wertungsrichter" = if (!is.null(db$judges)) .reiter("judges", env$mod_judges_ui("judges", env$judges_public(db$judges)), env$mod_judges_server, srv,
-      varianten = list(filter = c("all", "active", "sup"))),
+      varianten = list(filter = c("all", "active", "sup", "dancer"), sort = c("az", "erfolg"))),
     "Geschichte" = c(.reiter("hist", env$mod_history_ui("hist"), env$mod_history_server, srv,
       extra = list(tf_types = c("DM", "DC", "GM", "Nord", "Ost", "West", "Süd")),
       varianten = list(tf_metric = c("pairs", "starts"), tf_level = c("perf", "S", "all")),
